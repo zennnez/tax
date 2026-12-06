@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property Tax Toolkit — Sudeep Kumar</title>
+<meta name="description" content="Complete browser-side MCD Property Tax, ATR, Reports, Calculator & Notice toolkit. Everything runs locally on your device.">
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Property Tax &amp; Notice Toolkit</h1>
+    <p>Client-side browser ports of the MCD Property Tax Calculator, ATR merge &amp; analysis pipeline, Management Reports, and Suo-Moto Notice suite. Every spreadsheet, PDF, and Word template stays strictly on your device.</p>
+    <p class="privacy">100% browser-only · Zero server uploads · Works offline once cached.</p>
+  </div>
+
+  <div class="section-head">
+    <h2>Core ATR &amp; Matching</h2>
+    <span>Data merging, fuzzy address matching, and ward filtering</span>
+  </div>
+  <ul class="tools">
+    <li class="tool live highlight">
+      <div class="tool-top"><h3>Compare Electricity vs Property Tax</h3><span class="tag ok">Ready</span></div>
+      <p>Fuzzy-matches electricity connections to property tax records by address, ward and colony, with colour-grouped Excel output.</p>
+      <a class="go" href="compare/">Open comparison tool →</a>
+    </li>
+    <li class="tool live highlight">
+      <div class="tool-top"><h3>Build the ATR (A1–A4)</h3><span class="tag ok">Ready</span></div>
+      <p>Merge yearly tax downloads, notices and geotags into one UPIC-keyed ATR register, preserving 150+ manual columns.</p>
+      <a class="go" href="atr/">Open ATR builder →</a>
+    </li>
+    <li class="tool live">
+      <div class="tool-top"><h3>Compare Today vs Yesterday (A5)</h3><span class="tag ok">Ready</span></div>
+      <p>Compare two ATR files with canonical address normalization and Green/Red/Yellow diff highlights.</p>
+      <a class="go" href="diff/">Open ATR diff →</a>
+    </li>
+    <li class="tool live">
+      <div class="tool-top"><h3>Filter ATR by Ward (A6)</h3><span class="tag ok">Ready</span></div>
+      <p>Slice the master ATR to chosen wards while carrying over manual entries from an earlier ward file.</p>
+      <a class="go" href="ward-filter/">Open ward filter →</a>
+    </li>
+    <li class="tool live">
+      <div class="tool-top"><h3>HQ &amp; Non-Filers (A7–A9)</h3><span class="tag ok">Ready</span></div>
+      <p>Merge HQ stolen payments, isolate current-FY non-filers with Avg Tax, and build the 3-level HQ non-filer ward summary.</p>
+      <a class="go" href="hq/">Open HQ &amp; non-filers →</a>
+    </li>
+    <li class="tool live">
+      <div class="tool-top"><h3>Clean, Colonies &amp; Quality (A10–A11, B7–B8)</h3><span class="tag ok">Ready</span></div>
+      <p>Collapse duplicate addresses, fill Colony from address, run ATR quality validation, and clean dates/PTR factors.</p>
+      <a class="go" href="clean/">Open clean &amp; check →</a>
+    </li>
+  </ul>
+
+  <div class="section-head">
+    <h2>Calculator, Reports &amp; Notices</h2>
+    <span>Tax computation, analytics, Word/PDF notices, and daily automation</span>
+  </div>
+  <ul class="tools">
+    <li class="tool live highlight">
+      <div class="tool-top"><h3>MCD Property Tax Calculator (A16–A18)</h3><span class="tag ok">Ready</span></div>
+      <p>Unit Area Method calculator (2004–present), mid-FY floor segments, ownership rebate, cess, live <code>factors.json</code> editor, Excel &amp; PDF export.</p>
+      <a class="go" href="calculator/">Open tax calculator →</a>
+    </li>
+    <li class="tool live">
+      <div class="tool-top"><h3>Management &amp; Daily Reports (A12, B5)</h3><span class="tag ok">Ready</span></div>
+      <p>Build 30+ management report sheets (recovery, aging, schemes, trends, achievements) and update daily Comparative / Suniyo templates.</p>
+      <a class="go" href="reports/">Open reports →</a>
+    </li>
+    <li class="tool live">
+      <div class="tool-top"><h3>Notice &amp; Suo-Moto Suite (B1–B4, B11)</h3><span class="tag ok">Ready</span></div>
+      <p>Edit Suo-Moto sheets, fill blanks &amp; AV20/AV23 from ATR, check pendency, extract 123D PDFs, and batch-generate Word <code>.docx</code> ZIPs.</p>
+      <a class="go" href="notices/">Open notice suite →</a>
+    </li>
+    <li class="tool live">
+      <div class="tool-top"><h3>PTR Parser &amp; Message Preview (B6, B9)</h3><span class="tag ok">Ready</span></div>
+      <p>Parse saved MCD portal HTML into PTR columns &amp; AV variation, or preview per-row WhatsApp message sheets.</p>
+      <a class="go" href="ptr/">Open PTR &amp; messages →</a>
+    </li>
+    <li class="tool live highlight">
+      <div class="tool-top"><h3>Daily Pipeline (End-to-End)</h3><span class="tag ok">Ready</span></div>
+      <p>Run the full A1 → A2 → A3 → A4 → A7 → A5 → A8 → A12 daily workflow in one pass and download every workbook.</p>
+      <a class="go" href="pipeline/">Open daily pipeline →</a>
+    </li>
+  </ul>
+
+  <p class="more" style="margin-top:24px">Full Python/React/Flask inventory, ratings, and excluded non-tax modules are documented in <a href="https://github.com/zennnez/tax/blob/main/PORTING.md">PORTING.md</a>.</p>
+</main>
+
+<footer>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="assets/js/ui.js"></script>
+<script>TaxUI.initShell('home', 0);</script>
+</body>
+</html>
