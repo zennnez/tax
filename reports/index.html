@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Management &amp; Daily Reports</h1>
+    <p>Generate the complete multi-sheet management recovery workbook (A12) from yearly tax and notice files, or update yesterday’s Daily Comparative and Daily Suniyo template workbooks (B5).</p>
+    <p class="privacy">Runs entirely in your browser. Nothing is uploaded.</p>
+  </div>
+
+  <div class="tabs" role="tablist" id="repTabs">
+    <button type="button" role="tab" aria-selected="true" data-tab="p-mgmt">A12 · Management Reports</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="p-daily">B5 · Daily Comparative &amp; Suniyo</button>
+  </div>
+
+  <!-- A12 Management Reports -->
+  <section class="step tab-pane" id="p-mgmt">
+    <div class="parcels">
+      <div class="parcel" data-role="tax" id="z-rtax">
+        <h3>Yearly Tax, Amnesty &amp; Suniyo Files</h3>
+        <p class="hint">Select <code>20-21.CSV</code>..<code>26-27.CSV</code>, Samriddhi Excel, and latest <code>suniyo_*.csv</code>.</p>
+        <div class="pick"><label class="btn" for="f-rtax" tabindex="0">Choose tax files</label><input class="sr" type="file" id="f-rtax" multiple accept=".csv,.xlsx,.xls,.xlsm"></div>
+        <div class="fileinfo" id="i-rtax"></div>
+      </div>
+      <div class="parcel" data-role="elec" id="z-rnot">
+        <h3>Notice Files &amp; Optional Targets</h3>
+        <p class="hint">Select yearly notice files (<code>2022-23.xlsx</code>..<code>2026-27.xlsx</code>) and optionally <code>targets.xlsx</code>.</p>
+        <div class="pick"><label class="btn" for="f-rnot" tabindex="0">Choose notice / target files</label><input class="sr" type="file" id="f-rnot" multiple accept=".xlsx,.xls,.xlsm,.csv"></div>
+        <div class="fileinfo" id="i-rnot"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <div class="field">
+        <label for="rWards">Filter Wards <small style="font-weight:400">(optional, comma-separated)</small></label>
+        <input type="text" id="rWards" placeholder="Leave blank for all wards">
+      </div>
+    </div>
+    <div class="runrow">
+      <button class="btn primary" id="runMgmt" type="button" disabled>Generate Management Workbook</button>
+      <span class="status" id="st-mgmt"></span>
+    </div>
+    <div class="msg" id="e-mgmt" role="alert" hidden></div>
+
+    <div id="out-mgmt" hidden>
+      <div class="kpis" id="kpi-mgmt"></div>
+      <div class="runrow">
+        <button class="btn ok" id="dl-mgmt" type="button">Download Full Report (.xlsx)</button>
+        <select id="sheetSel" style="max-width:300px"></select>
+        <input type="search" id="find-mgmt" placeholder="Filter sheet..." style="max-width:260px">
+      </div>
+      <div id="pv-mgmt" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- B5 Daily Reports -->
+  <section class="step tab-pane" id="p-daily" hidden>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Daily Comparative Report</h3>
+        <p class="more">Updates <code>Table 1</code> (A1 date, B6 Cr, C6 taxpayers, C14/D14/E14) and <code>Notices</code> (C11/D11/E11) in your previous <code>Comparative clz upto *.xlsx</code>.</p>
+        <div class="field" style="margin-top:10px"><label>1. Previous Comparative Workbook</label><input type="file" id="d-comp-tpl" accept=".xlsx"></div>
+        <div class="field" style="margin-top:10px"><label>2. Current FY Tax CSV</label><input type="file" id="d-comp-tax" accept=".csv,.xlsx"></div>
+        <div class="field" style="margin-top:10px"><label>3. Current FY Notice XLSX</label><input type="file" id="d-comp-not" accept=".xlsx,.xls"></div>
+        <div class="settings" style="margin-top:10px">
+          <div class="field"><label for="d-comp-fy">FY</label><input type="text" id="d-comp-fy"></div>
+          <div class="field"><label class="opt" style="margin-top:22px"><input type="checkbox" id="d-comp-inc"><span>Increment yesterday only</span></label></div>
+        </div>
+        <div class="runrow"><button class="btn primary" id="runComp" type="button">Update &amp; Download Comparative</button></div>
+        <div class="status" id="st-comp" style="margin-top:8px"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Daily Suniyo Advisory Report</h3>
+        <p class="more">Updates <code>Sheet1</code> (A1 date, D4 175, E4 123A&amp;B, F4 123D) in your previous <code>advisory Of Civil Line Zone upto *.xlsx</code>.</p>
+        <div class="field" style="margin-top:10px"><label>1. Previous Advisory Workbook</label><input type="file" id="d-sun-tpl" accept=".xlsx"></div>
+        <div class="field" style="margin-top:10px"><label>2. Current FY Notice XLSX</label><input type="file" id="d-sun-not" accept=".xlsx,.xls"></div>
+        <div class="settings" style="margin-top:10px">
+          <div class="field"><label for="d-sun-start">Start Date (full mode)</label><input type="text" id="d-sun-start" value="31-05-2025"></div>
+          <div class="field"><label class="opt" style="margin-top:22px"><input type="checkbox" id="d-sun-inc"><span>Increment yesterday only</span></label></div>
+        </div>
+        <div class="runrow"><button class="btn primary" id="runSun" type="button">Update &amp; Download Advisory</button></div>
+        <div class="status" id="st-sun" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="msg" id="e-daily" role="alert" hidden></div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from <code>report.py</code> (<code>generate_report</code>, <code>generate_daily_comparative_report</code>, <code>generate_daily_suniyo_report</code>).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/atr-tools.js"></script>
+<script src="../assets/js/reports-core.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('reports', 1);
+  document.getElementById('d-comp-fy').value = AtrTools.getFyShortLabel();
+
+  document.querySelectorAll('#repTabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#repTabs button').forEach((b) => b.setAttribute('aria-selected', 'false'));
+      btn.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.tab-pane').forEach((p) => { p.hidden = p.id !== btn.dataset.tab; });
+    });
+  });
+
+  // A12
+  let taxFiles = [], noticeFiles = [], targetsAoa = null, gtlAoa = null, mgmtRes = null;
+  TaxUI.wireDropzone(document.getElementById('z-rtax'), document.getElementById('f-rtax'), async (fs) => {
+    taxFiles = [];
+    for (const f of fs) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      taxFiles.push({ name: f.name, ext: r.ext, aoa: r.aoa });
+    }
+    document.getElementById('z-rtax').classList.add('loaded');
+    document.getElementById('i-rtax').textContent = `${taxFiles.length} file(s): ` + taxFiles.map((x) => x.name).join(', ');
+    document.getElementById('runMgmt').disabled = !taxFiles.length;
+  });
+  TaxUI.wireDropzone(document.getElementById('z-rnot'), document.getElementById('f-rnot'), async (fs) => {
+    noticeFiles = []; targetsAoa = null; gtlAoa = null;
+    for (const f of fs) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      if (/target/i.test(f.name)) targetsAoa = r.aoa;
+      else if (/gtl/i.test(f.name)) gtlAoa = r.aoa;
+      else noticeFiles.push({ name: f.name, aoa: r.aoa });
+    }
+    document.getElementById('z-rnot').classList.add('loaded');
+    document.getElementById('i-rnot').textContent = fs.map((f) => f.name).join(', ');
+  });
+
+  function showSheet() {
+    if (!mgmtRes) return;
+    const idx = parseInt(document.getElementById('sheetSel').value, 10) || 0;
+    const s = mgmtRes.sheets[idx];
+    if (s) TaxUI.renderTablePreview(document.getElementById('pv-mgmt'), s.table, { filter: document.getElementById('find-mgmt').value });
+  }
+
+  document.getElementById('runMgmt').addEventListener('click', () => {
+    const eEl = document.getElementById('e-mgmt'); eEl.hidden = true;
+    try {
+      mgmtRes = ReportsCore.generateReport({
+        taxFiles, noticeFiles, targetsAoa, gtlAoa,
+        wardList: TaxUI.parseWardsInput(document.getElementById('rWards').value),
+      });
+      const k = mgmtRes.kpis;
+      document.getElementById('kpi-mgmt').innerHTML = `
+        <div class="kpi ok"><div class="lbl">Total Collection</div><div class="val">${TaxUI.fmtInr(k.totalAmount)}</div></div>
+        <div class="kpi"><div class="lbl">Unique UPICs</div><div class="val">${k.uniqueUpics.toLocaleString()}</div></div>
+        <div class="kpi warn"><div class="lbl">NF / CNF 25-26</div><div class="val">${k.nonFilers2526} / ${k.completeNonFilers}</div></div>
+        <div class="kpi"><div class="lbl">Sheets Built</div><div class="val">${k.sheetsCount}</div></div>`;
+      document.getElementById('sheetSel').innerHTML = mgmtRes.sheets.map((s, i) => `<option value="${i}">${TaxUI.esc(s.name)} (${s.table.rows.length})</option>`).join('');
+      document.getElementById('out-mgmt').hidden = false;
+      showSheet();
+    } catch (e) { eEl.hidden = false; eEl.textContent = e.message; }
+  });
+  document.getElementById('sheetSel').addEventListener('change', showSheet);
+  document.getElementById('find-mgmt').addEventListener('input', showSheet);
+  document.getElementById('dl-mgmt').addEventListener('click', async () => {
+    if (!mgmtRes) return;
+    const wb = AtrExport.buildMultiSheetWorkbook(ExcelJS, mgmtRes.sheets);
+    TaxUI.downloadBytes(await AtrExport.wbToBlob(wb), `report_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+
+  // B5 Daily Comparative
+  document.getElementById('runComp').addEventListener('click', async () => {
+    const eEl = document.getElementById('e-daily'); eEl.hidden = true;
+    const st = document.getElementById('st-comp');
+    try {
+      const tplFile = document.getElementById('d-comp-tpl').files[0];
+      if (!tplFile) throw new Error('Select the previous Comparative .xlsx template first.');
+      const taxFile = document.getElementById('d-comp-tax').files[0];
+      const notFile = document.getElementById('d-comp-not').files[0];
+      const tplBuf = await tplFile.arrayBuffer();
+      const taxAoa = taxFile ? (await TaxUI.readFileAoa(XLSX, taxFile, 0)).aoa : null;
+      const notAoa = notFile ? (await TaxUI.readFileAoa(XLSX, notFile, 0)).aoa : null;
+      const res = await ReportsCore.updateDailyComparativeWorkbook(ExcelJS, tplBuf, taxAoa, notAoa, {
+        fyShort: document.getElementById('d-comp-fy').value.trim(),
+        increment: document.getElementById('d-comp-inc').checked,
+      });
+      TaxUI.downloadBytes(res.buffer, res.filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      st.textContent = `Saved ${res.filename} — ₹${res.summary.taxAmountCr} Cr, ${res.summary.totalTaxpayers} taxpayers, 123D=${res.summary.counts['123D']}, 123AB=${res.summary.counts['123A&B']}, 175=${res.summary.counts['175']}`;
+    } catch (e) { eEl.hidden = false; eEl.textContent = e.message; }
+  });
+
+  // B5 Daily Suniyo
+  document.getElementById('runSun').addEventListener('click', async () => {
+    const eEl = document.getElementById('e-daily'); eEl.hidden = true;
+    const st = document.getElementById('st-sun');
+    try {
+      const tplFile = document.getElementById('d-sun-tpl').files[0];
+      if (!tplFile) throw new Error('Select the previous Suniyo Advisory .xlsx template first.');
+      const notFile = document.getElementById('d-sun-not').files[0];
+      const tplBuf = await tplFile.arrayBuffer();
+      const notAoa = notFile ? (await TaxUI.readFileAoa(XLSX, notFile, 0)).aoa : null;
+      const res = await ReportsCore.updateDailySuniyoWorkbook(ExcelJS, tplBuf, notAoa, {
+        fyShort: document.getElementById('d-comp-fy').value.trim(),
+        startDate: document.getElementById('d-sun-start').value.trim(),
+        increment: document.getElementById('d-sun-inc').checked,
+      });
+      TaxUI.downloadBytes(res.buffer, res.filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      st.textContent = `Saved ${res.filename} — 175=${res.summary.counts['175']}, 123AB=${res.summary.counts['123A&B']}, 123D=${res.summary.counts['123D']}`;
+    } catch (e) { eEl.hidden = false; eEl.textContent = e.message; }
+  });
+})();
+</script>
+</body>
+</html>
