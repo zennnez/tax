@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTR Parser &amp; Message Preview — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>PTR Parser &amp; Message Sheet Preview</h1>
+    <p>Parse saved MCD portal HTML tables into floor-wise PTR columns, max covered area, AV variation and passbook validation (B6), or preview per-row rendered WhatsApp messages from an Excel sheet (B9).</p>
+    <p class="privacy">Runs entirely in your browser. Nothing is uploaded.</p>
+  </div>
+
+  <div class="tabs" role="tablist" id="ptrTabs">
+    <button type="button" role="tab" aria-selected="true" data-tab="p-ptr">B6 · Saved PTR / Passbook HTML</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="p-msg">B9 · Message Sheet Preview</button>
+  </div>
+
+  <!-- B6 PTR HTML Parser -->
+  <section class="step tab-pane" id="p-ptr">
+    <div class="panel">
+      <div class="settings">
+        <div class="field"><label for="ptrUpic">UPIC No.</label><input type="text" id="ptrUpic" placeholder="e.g. 123456789012345"></div>
+        <div class="field"><label for="ptrFile">Upload saved MCD portal <code>.html</code> page</label><input type="file" id="ptrFile" accept=".html,.htm"></div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="ptrHtml">Or paste HTML table snippet</label>
+        <textarea id="ptrHtml" placeholder="Paste <table>...</table> HTML from MCD PTR/Passbook page..."></textarea>
+      </div>
+      <div class="runrow">
+        <button class="btn primary" type="button" id="parsePtrBtn">Parse &amp; Compute PTR</button>
+        <button class="btn ok" type="button" id="dlPtrBtn" disabled>Download PTR Row (.xlsx)</button>
+      </div>
+    </div>
+    <div id="ptrOut" hidden>
+      <div class="kpis" id="ptrKpis"></div>
+      <div id="ptrPreview"></div>
+    </div>
+  </section>
+
+  <!-- B9 Message Sheet Preview -->
+  <section class="step tab-pane" id="p-msg" hidden>
+    <div class="parcel" data-role="tax" id="z-msg">
+      <h3>Upload Contact / Notice Excel or CSV</h3>
+      <p class="hint">Preview per-row rendered messages and filter out rows already sent or missing phone numbers.</p>
+      <div class="pick"><label class="btn" for="f-msg" tabindex="0">Choose file</label><input class="sr" type="file" id="f-msg" accept=".xlsx,.xlsm,.xls,.csv"></div>
+      <div class="fileinfo" id="i-msg"></div>
+      <div class="map" id="msgMap" hidden>
+        <div class="field"><label for="m-phone">Phone Column</label><select id="m-phone"></select></div>
+        <div class="field"><label for="m-status">Status Column</label><select id="m-status"></select></div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="m-tpl">Message Template (leave blank to use existing Message column; use <code>{Column Name}</code> placeholders)</label>
+        <textarea id="m-tpl" placeholder="Dear {Owner Name}, property tax for UPIC {UPIC No.} is pending."></textarea>
+      </div>
+      <div class="runrow">
+        <button class="btn primary" type="button" id="prevMsgBtn" disabled>Preview Messages</button>
+        <button class="btn ok" type="button" id="dlMsgBtn" disabled>Download Preview .xlsx</button>
+      </div>
+    </div>
+    <div id="msgOut" hidden>
+      <div class="kpis" id="msgKpis"></div>
+      <div id="msgPreview"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from <code>scrape.py</code> (B6) and <code>whatsapp.py</code> (B9).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/ptr-core.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('ptr', 1);
+  document.querySelectorAll('#ptrTabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#ptrTabs button').forEach((b) => b.setAttribute('aria-selected', 'false'));
+      btn.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.tab-pane').forEach((p) => { p.hidden = p.id !== btn.dataset.tab; });
+    });
+  });
+
+  // B6
+  let ptrRowTbl = null;
+  document.getElementById('ptrFile').addEventListener('change', async (e) => {
+    if (e.target.files[0]) document.getElementById('ptrHtml').value = await e.target.files[0].text();
+  });
+  document.getElementById('parsePtrBtn').addEventListener('click', () => {
+    const html = document.getElementById('ptrHtml').value;
+    const upic = document.getElementById('ptrUpic').value.trim();
+    const res = PtrCore.extractFloorWiseDataFromHtml(html, upic);
+    const val = PtrCore.validateExtractedDataWithPassbook(res.ptrData, res.passbookRows);
+    document.getElementById('ptrKpis').innerHTML = `
+      <div class="kpi"><div class="lbl">PTR Years Found</div><div class="val">${val.ptrYears.length}</div></div>
+      <div class="kpi ok"><div class="lbl">Max Covered Area</div><div class="val">${res.maxCoveredArea} sq m</div></div>
+      <div class="kpi warn"><div class="lbl">AV Variation</div><div class="val">${TaxUI.fmtInr(res.avVariation)}</div></div>
+      <div class="kpi ${val.isConsistent ? 'ok' : 'danger'}"><div class="lbl">Passbook Match</div><div class="val">${val.isConsistent ? 'Consistent' : val.missingInPassbook.length + ' Missing'}</div></div>`;
+    const nonEmptyCols = ['UPIC No.'].concat(Object.keys(res.stringified).filter((k) => res.stringified[k] !== ''));
+    const row = Object.assign({ 'UPIC No.': upic.toUpperCase() }, res.stringified);
+    ptrRowTbl = { cols: nonEmptyCols, rows: [row] };
+    TaxUI.renderTablePreview(document.getElementById('ptrPreview'), ptrRowTbl);
+    document.getElementById('ptrOut').hidden = false;
+    document.getElementById('dlPtrBtn').disabled = false;
+  });
+  document.getElementById('dlPtrBtn').addEventListener('click', async () => {
+    if (ptrRowTbl) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, ptrRowTbl), 'ptr_extracted.xlsx');
+  });
+
+  // B9
+  let msgSrcTbl = null, msgPrevRes = null;
+  TaxUI.wireDropzone(document.getElementById('z-msg'), document.getElementById('f-msg'), async (fs) => {
+    const r = await TaxUI.readFileAoa(XLSX, fs[0], 0);
+    msgSrcTbl = AtrCore.tableFromAoa(r.aoa, 0);
+    document.getElementById('z-msg').classList.add('loaded');
+    document.getElementById('i-msg').innerHTML = `${TaxUI.esc(fs[0].name)} <small>(${msgSrcTbl.rows.length} rows)</small>`;
+    const opts = msgSrcTbl.cols.map((c) => `<option value="${TaxUI.esc(c)}">${TaxUI.esc(c)}</option>`).join('');
+    document.getElementById('m-phone').innerHTML = opts;
+    document.getElementById('m-status').innerHTML = '<option value="">(none)</option>' + opts;
+    const pHit = msgSrcTbl.cols.find((c) => /phone|mobile|contact/i.test(c));
+    if (pHit) document.getElementById('m-phone').value = pHit;
+    const sHit = msgSrcTbl.cols.find((c) => /status/i.test(c));
+    if (sHit) document.getElementById('m-status').value = sHit;
+    document.getElementById('msgMap').hidden = false;
+    document.getElementById('prevMsgBtn').disabled = false;
+  });
+  document.getElementById('prevMsgBtn').addEventListener('click', () => {
+    msgPrevRes = PtrCore.buildMessagePreview(msgSrcTbl, {
+      phoneCol: document.getElementById('m-phone').value,
+      statusCol: document.getElementById('m-status').value,
+      template: document.getElementById('m-tpl').value,
+    });
+    const s = msgPrevRes.stats;
+    document.getElementById('msgKpis').innerHTML = `
+      <div class="kpi"><div class="lbl">Total Rows</div><div class="val">${s.total}</div></div>
+      <div class="kpi ok"><div class="lbl">Ready</div><div class="val">${s.ready}</div></div>
+      <div class="kpi warn"><div class="lbl">Already Sent</div><div class="val">${s.skipped}</div></div>
+      <div class="kpi danger"><div class="lbl">Invalid</div><div class="val">${s.invalid}</div></div>`;
+    TaxUI.renderTablePreview(document.getElementById('msgPreview'), msgPrevRes);
+    document.getElementById('msgOut').hidden = false;
+    document.getElementById('dlMsgBtn').disabled = false;
+  });
+  document.getElementById('dlMsgBtn').addEventListener('click', async () => {
+    if (msgPrevRes) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, msgPrevRes), 'message_preview.xlsx');
+  });
+})();
+</script>
+</body>
+</html>

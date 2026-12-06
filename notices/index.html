@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notice Suite — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Suo-Moto &amp; Notice Generation Suite</h1>
+    <p>Complete browser workbench for <code>suomoto.xlsm</code> / <code>.xlsx</code>: manage NoticeDetails &amp; FloorDetails (B11), fill blanks &amp; AV20/AV23 from ATR (B4), check pendency &amp; escalate statuses (B2), extract 123D notice PDFs (B3), and generate filled Word <code>.docx</code> notices as a ZIP (B1).</p>
+    <p class="privacy">Your workbook, ATR, PDFs, and Word templates stay in your browser. Templates are saved locally in IndexedDB.</p>
+  </div>
+
+  <div class="tabs" role="tablist" id="nTabs">
+    <button type="button" role="tab" aria-selected="true" data-tab="n-wb">B11/B4 · Workbook &amp; Fill Blanks</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="n-pend">B2 · Pendency &amp; Escalation</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="n-gen">B1 · Generate Word Notices</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="n-pdf">B3 · Extract 123D PDFs</button>
+  </div>
+
+  <!-- Tab 1: Workbook Load, Edit & Fill Blanks -->
+  <section class="step tab-pane" id="n-wb">
+    <div class="parcels">
+      <div class="parcel" data-role="tax" id="z-suo">
+        <h3>Suo-Moto Workbook</h3>
+        <p class="hint">Upload <code>suomoto.xlsm</code> or <code>suomoto.xlsx</code> (reads <code>NoticeDetails</code> and <code>FloorDetails</code> sheets/tables; exports plain <code>.xlsx</code>).</p>
+        <div class="pick"><label class="btn" for="f-suo" tabindex="0">Choose Suo-Moto</label><input class="sr" type="file" id="f-suo" accept=".xlsm,.xlsx,.xls"></div>
+        <div class="fileinfo" id="i-suo"></div>
+      </div>
+      <div class="parcel" data-role="elec" id="z-natr">
+        <h3>Master ATR <small style="font-weight:400">(for Fill Blanks)</small></h3>
+        <p class="hint">Optional <code>atr.xlsx</code> to fill UPIC Notice, UPIC Payment, FY payments, and Suniyo.</p>
+        <div class="pick"><label class="btn" for="f-natr" tabindex="0">Choose ATR</label><input class="sr" type="file" id="f-natr" accept=".xlsx,.xlsm,.xls"></div>
+        <div class="fileinfo" id="i-natr"></div>
+      </div>
+    </div>
+
+    <div class="runrow">
+      <button class="btn primary" id="fillBtn" type="button" disabled>B4 · Fill Blanks &amp; Compute AV20/AV23</button>
+      <button class="btn ok" id="dlSuoBtn" type="button" disabled>Download Updated .xlsx</button>
+      <button class="btn small" id="addRowBtn" type="button">+ Add Row</button>
+      <label class="opt" style="margin:0"><input type="checkbox" id="editMode"><span>Inline Edit</span></label>
+      <input type="search" id="findNotice" placeholder="Search 123D No., Name, UPIC, Status..." style="max-width:260px">
+    </div>
+    <div class="kpis" id="wbKpis" hidden></div>
+    <div class="tabs" id="wbSubTabs">
+      <button type="button" aria-selected="true" data-sub="notices">NoticeDetails</button>
+      <button type="button" aria-selected="false" data-sub="floors">FloorDetails</button>
+    </div>
+    <div id="wbPreview" style="margin-top:12px"></div>
+  </section>
+
+  <!-- Tab 2: Pendency & Escalation -->
+  <section class="step tab-pane" id="n-pend" hidden>
+    <div class="panel">
+      <h3>Check Notice Pendency &amp; Escalate</h3>
+      <div class="settings" style="margin-top:10px">
+        <div class="field"><label for="p-suodays">SuoMoto due days after 123D Date (blank = use 123D Due Date)</label><input type="number" id="p-suodays" placeholder="Leave blank to use 123D Due Date"></div>
+        <div class="grid-2">
+          <div class="field"><label for="p-showdays">ShowCause due days after SuoMoto</label><input type="number" id="p-showdays" value="7"></div>
+          <div class="field"><label for="p-sealdays">156/446 due days after ShowCause</label><input type="number" id="p-sealdays" value="7"></div>
+        </div>
+      </div>
+      <div class="runrow">
+        <button class="btn primary" id="checkPendBtn" type="button" disabled>Check Pendency</button>
+        <button class="btn warn" id="applyEscBtn" type="button" disabled>Apply Escalation (Set Pending + Date)</button>
+      </div>
+    </div>
+    <div id="pendOut" hidden>
+      <div class="kpis" id="pendKpis"></div>
+      <div id="pendPreview"></div>
+    </div>
+  </section>
+
+  <!-- Tab 3: Word Notice Generation -->
+  <section class="step tab-pane" id="n-gen" hidden>
+    <div class="panel">
+      <h3>Word Notice Templates (.docx) — Saved Locally</h3>
+      <p class="more">Upload your <code>suomoto.docx</code>, <code>showcause.docx</code>, and <code>446.docx</code> templates once; they are cached in IndexedDB for future visits.</p>
+      <div class="grid-3" style="margin-top:12px">
+        <div class="panel" style="background:var(--sheet-2)">
+          <b>Suo-Moto (<code>suomoto.docx</code>)</b>
+          <div class="fileinfo" id="tpl-st-suomoto">Not loaded</div>
+          <input type="file" id="tpl-suomoto" accept=".docx" style="margin-top:8px">
+        </div>
+        <div class="panel" style="background:var(--sheet-2)">
+          <b>Show Cause (<code>showcause.docx</code>)</b>
+          <div class="fileinfo" id="tpl-st-showcause">Not loaded</div>
+          <input type="file" id="tpl-showcause" accept=".docx" style="margin-top:8px">
+        </div>
+        <div class="panel" style="background:var(--sheet-2)">
+          <b>446 / 156 (<code>446.docx</code>)</b>
+          <div class="fileinfo" id="tpl-st-446">Not loaded</div>
+          <input type="file" id="tpl-446" accept=".docx" style="margin-top:8px">
+        </div>
+      </div>
+      <div class="runrow" style="margin-top:14px">
+        <label class="opt"><input type="checkbox" id="genOnlyPending" checked><span>Only generate notices with Status = <code>Pending</code></span></label>
+        <select id="genForceType" style="max-width:220px">
+          <option value="">Auto-detect type from dates</option>
+          <option value="suomoto">Force: Suo-Moto</option>
+          <option value="showcause">Force: Show Cause</option>
+          <option value="446">Force: 446</option>
+        </select>
+        <button class="btn primary" id="genZipBtn" type="button" disabled>Generate Notices (.zip)</button>
+      </div>
+      <div id="genStatus" class="msg info" hidden></div>
+    </div>
+  </section>
+
+  <!-- Tab 4: 123D PDF Extraction -->
+  <section class="step tab-pane" id="n-pdf" hidden>
+    <div class="panel">
+      <h3>Extract 123D Notice PDFs or Text</h3>
+      <p class="more">Upload text-layer 123D notice <code>.pdf</code> files (uses PDF.js in-browser) or paste raw notice text below. Extracted rows can be appended straight into your loaded workbook.</p>
+      <div class="pick"><label class="btn" for="f-pdfs" tabindex="0">Choose 123D PDFs</label><input class="sr" type="file" id="f-pdfs" multiple accept=".pdf,.txt"></div>
+      <textarea id="pdfText" placeholder="Or paste extracted text of a 123D notice here..." style="margin-top:10px"></textarea>
+      <div class="runrow">
+        <button class="btn primary" id="parseTextBtn" type="button">Parse Text</button>
+        <button class="btn ok" id="appendPdfBtn" type="button" disabled>Append to Workbook</button>
+        <button class="btn" id="dlPdfExcelBtn" type="button" disabled>Download Extracted .xlsx</button>
+        <span class="status" id="pdfStatus"></span>
+      </div>
+    </div>
+    <div id="pdfOut" style="margin-top:14px"></div>
+  </section>
+
+  <div class="msg" id="err" role="alert" hidden></div>
+</main>
+
+<footer>
+  <p>Ported from <code>services/prefect_flows/flowsdata/noticegen/generate_notices.py</code> (<code>ExtractNoticeContent</code>, <code>NoticeGenerator</code>).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/atr-tools.js"></script>
+<script src="../assets/js/zip-mini.js"></script>
+<script src="../assets/js/notices-core.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('notices', 1);
+  const err = document.getElementById('err');
+
+  // IndexedDB cache for .docx templates
+  const DB_NAME = 'tax_notice_templates';
+  function openDb() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('tpls');
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function saveTpl(key, u8) {
+    const db = await openDb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('tpls', 'readwrite');
+      tx.objectStore('tpls').put(u8, key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function loadAllTpls() {
+    try {
+      const db = await openDb();
+      return await new Promise((res) => {
+        const tx = db.transaction('tpls', 'readonly');
+        const st = tx.objectStore('tpls');
+        const out = {};
+        ['suomoto', 'showcause', '446'].forEach((k) => {
+          const r = st.get(k);
+          r.onsuccess = () => { if (r.result) out[k] = r.result; };
+        });
+        tx.oncomplete = () => res(out);
+      });
+    } catch { return {}; }
+  }
+
+  let templates = {};
+  loadAllTpls().then((t) => {
+    templates = t;
+    ['suomoto', 'showcause', '446'].forEach((k) => {
+      if (templates[k]) document.getElementById('tpl-st-' + k).textContent = `Cached (${(templates[k].byteLength / 1024).toFixed(1)} KB)`;
+    });
+  });
+
+  ['suomoto', 'showcause', '446'].forEach((k) => {
+    document.getElementById('tpl-' + k).addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const u8 = new Uint8Array(await f.arrayBuffer());
+      templates[k] = u8;
+      await saveTpl(k, u8);
+      document.getElementById('tpl-st-' + k).textContent = `${f.name} (${(u8.byteLength / 1024).toFixed(1)} KB cached)`;
+    });
+  });
+
+  // Tabs
+  document.querySelectorAll('#nTabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#nTabs button').forEach((b) => b.setAttribute('aria-selected', 'false'));
+      btn.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.tab-pane').forEach((p) => { p.hidden = p.id !== btn.dataset.tab; });
+    });
+  });
+
+  let noticeTbl = { cols: ['123D No.', '123D Date', '123D Due Date', 'Name', 'Address', 'UPIC Notice', 'UPIC Payment', 'SuoMoto No.', 'SuoMoto Date', 'ShowCause No.', 'ShowCause Date', 'AV20', 'AV23', 'Status'], rows: [] };
+  let floorTbl = { cols: ['123D No.', 'Year', 'Floor', 'UAV', 'Area', 'AF', 'SF', 'OF', 'UF', 'AV'], rows: [] };
+  let atrTbl = null, subView = 'notices', lastPend = null, pdfExtractions = [];
+
+  function syncWb() {
+    const has = noticeTbl.rows.length > 0 || floorTbl.rows.length > 0;
+    document.getElementById('fillBtn').disabled = noticeTbl.rows.length === 0;
+    document.getElementById('dlSuoBtn').disabled = !has;
+    document.getElementById('checkPendBtn').disabled = noticeTbl.rows.length === 0;
+    document.getElementById('genZipBtn').disabled = noticeTbl.rows.length === 0;
+    document.getElementById('wbKpis').hidden = !has;
+    if (has) {
+      const pendCnt = noticeTbl.rows.filter((r) => String(r.Status || '').trim().toLowerCase() === 'pending').length;
+      document.getElementById('wbKpis').innerHTML = `
+        <div class="kpi"><div class="lbl">Notice Rows</div><div class="val">${noticeTbl.rows.length}</div></div>
+        <div class="kpi"><div class="lbl">Floor Rows</div><div class="val">${floorTbl.rows.length}</div></div>
+        <div class="kpi warn"><div class="lbl">Pending</div><div class="val">${pendCnt}</div></div>`;
+    }
+    renderWbPreview();
+  }
+
+  function renderWbPreview() {
+    const host = document.getElementById('wbPreview');
+    const t = subView === 'floors' ? floorTbl : noticeTbl;
+    const editing = document.getElementById('editMode').checked;
+    if (!editing) {
+      TaxUI.renderTablePreview(host, t, { filter: document.getElementById('findNotice').value });
+      return;
+    }
+    const q = (document.getElementById('findNotice').value || '').trim().toLowerCase();
+    const indexed = t.rows.map((r, idx) => ({ r, idx })).filter(({ r }) => !q || t.cols.some((c) => String(r[c] ?? '').toLowerCase().includes(q)));
+    const shown = indexed.slice(0, 100);
+    if (!shown.length) {
+      host.innerHTML = '<p class="more">No rows yet. Click <strong>+ Add Row</strong> to create one.</p>';
+      return;
+    }
+    host.innerHTML = `<div class="tblwrap"><table><thead><tr><th>#</th>${t.cols.map((c) => `<th>${TaxUI.esc(c)}</th>`).join('')}<th></th></tr></thead><tbody>${
+      shown.map(({ r, idx }) => `<tr><td>${idx + 1}</td>${t.cols.map((c) => `<td><input type="text" value="${TaxUI.esc(r[c] ?? '')}" data-cell="${idx}:${TaxUI.esc(c)}" style="min-width:95px;padding:4px 6px;font-size:12px"></td>`).join('')}<td><button class="btn small danger" type="button" data-delrow="${idx}">×</button></td></tr>`).join('')
+    }</tbody></table></div>${indexed.length > 100 ? `<p class="more">Showing first 100 of ${indexed.length} matching rows. Filter to narrow down.</p>` : ''}`;
+
+    host.querySelectorAll('[data-cell]').forEach((inp) => inp.addEventListener('change', () => {
+      const sep = inp.dataset.cell.indexOf(':');
+      const idx = +inp.dataset.cell.slice(0, sep);
+      const col = inp.dataset.cell.slice(sep + 1);
+      t.rows[idx][col] = inp.value;
+    }));
+    host.querySelectorAll('[data-delrow]').forEach((btn) => btn.addEventListener('click', () => {
+      t.rows.splice(+btn.dataset.delrow, 1);
+      syncWb();
+    }));
+  }
+
+  document.getElementById('addRowBtn').addEventListener('click', () => {
+    const t = subView === 'floors' ? floorTbl : noticeTbl;
+    const blank = {};
+    for (const c of t.cols) blank[c] = '';
+    t.rows.push(blank);
+    document.getElementById('editMode').checked = true;
+    syncWb();
+  });
+  document.getElementById('editMode').addEventListener('change', renderWbPreview);
+
+  document.querySelectorAll('#wbSubTabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#wbSubTabs button').forEach((x) => x.setAttribute('aria-selected', 'false'));
+    b.setAttribute('aria-selected', 'true');
+    subView = b.dataset.sub;
+    renderWbPreview();
+  }));
+  document.getElementById('findNotice').addEventListener('input', renderWbPreview);
+
+  TaxUI.wireDropzone(document.getElementById('z-suo'), document.getElementById('f-suo'), async (fs) => {
+    err.hidden = true;
+    try {
+      const buf = new Uint8Array(await fs[0].arrayBuffer());
+      const wb = AtrCore.readWorkbook(XLSX, buf);
+      // Detect NoticeDetails & FloorDetails either on separate sheets or side-by-side on Auto sheet
+      if (wb.sheetNames.includes('NoticeDetails') || wb.sheetNames.includes('FloorDetails')) {
+        if (wb.sheetNames.includes('NoticeDetails')) noticeTbl = AtrCore.tableFromAoa(wb.aoa('NoticeDetails'), 0);
+        if (wb.sheetNames.includes('FloorDetails')) floorTbl = AtrCore.tableFromAoa(wb.aoa('FloorDetails'), 0);
+      } else {
+        const sName = wb.sheetNames.includes('Auto') ? 'Auto' : wb.sheetNames[0];
+        const aoa = wb.aoa(sName);
+        const hdr = aoa[0] || [];
+        const splitIdx = hdr.findIndex((h, idx) => idx > 5 && String(h || '').trim() === '123D No.');
+        if (splitIdx > 0) {
+          const nAoa = aoa.map((r) => r.slice(0, splitIdx));
+          const fAoa = aoa.map((r) => r.slice(splitIdx));
+          noticeTbl = AtrCore.tableFromAoa(nAoa, 0);
+          floorTbl = AtrCore.tableFromAoa(fAoa, 0);
+          noticeTbl.rows = noticeTbl.rows.filter((r) => String(r['123D No.'] || '').trim());
+          floorTbl.rows = floorTbl.rows.filter((r) => String(r['123D No.'] || '').trim());
+        } else {
+          noticeTbl = AtrCore.tableFromAoa(aoa, 0);
+        }
+      }
+      document.getElementById('z-suo').classList.add('loaded');
+      document.getElementById('i-suo').innerHTML = `${TaxUI.esc(fs[0].name)} <small>(${noticeTbl.rows.length} notices, ${floorTbl.rows.length} floors)</small>`;
+      syncWb();
+    } catch (e) { err.hidden = false; err.textContent = e.message; }
+  });
+
+  TaxUI.wireDropzone(document.getElementById('z-natr'), document.getElementById('f-natr'), async (fs) => {
+    const r = await TaxUI.readFileAoa(XLSX, fs[0], 0);
+    atrTbl = AtrCore.tableFromAoa(r.aoa, 0);
+    document.getElementById('z-natr').classList.add('loaded');
+    document.getElementById('i-natr').innerHTML = `${TaxUI.esc(fs[0].name)} <small>(${atrTbl.rows.length} rows)</small>`;
+  });
+
+  document.getElementById('fillBtn').addEventListener('click', () => {
+    const res = NoticesCore.fillSuomotoBlanks(noticeTbl.rows, floorTbl.rows, atrTbl);
+    noticeTbl.rows = res.rows;
+    syncWb();
+  });
+
+  document.getElementById('dlSuoBtn').addEventListener('click', async () => {
+    const wb = AtrExport.buildMultiSheetWorkbook(ExcelJS, [
+      { name: 'NoticeDetails', table: noticeTbl },
+      { name: 'FloorDetails', table: floorTbl },
+    ]);
+    TaxUI.downloadBytes(await AtrExport.wbToBlob(wb), `suomoto_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+
+  // B2 Pendency
+  document.getElementById('checkPendBtn').addEventListener('click', () => {
+    const sdRaw = document.getElementById('p-suodays').value.trim();
+    lastPend = NoticesCore.checkNoticePendency(noticeTbl.rows, {
+      suomotoDueDays: sdRaw ? parseInt(sdRaw, 10) : null,
+      showcauseDueDays: parseInt(document.getElementById('p-showdays').value, 10) || 7,
+      sealDueDays: parseInt(document.getElementById('p-sealdays').value, 10) || 7,
+    });
+    document.getElementById('pendKpis').innerHTML = `
+      <div class="kpi"><div class="lbl">Checked</div><div class="val">${lastPend.totalNotices}</div></div>
+      <div class="kpi warn"><div class="lbl">Needs SuoMoto</div><div class="val">${lastPend.needsSuomoto.length}</div></div>
+      <div class="kpi warn"><div class="lbl">Needs ShowCause</div><div class="val">${lastPend.needsShowcause.length}</div></div>
+      <div class="kpi danger"><div class="lbl">Needs 156/446</div><div class="val">${lastPend.needsSeal.length}</div></div>`;
+    const rows = [
+      ...lastPend.needsSuomoto.map((x) => ({ Type: 'SuoMoto', '123D No.': x.noticeNo, Name: x.name, Date: x.date, 'Days Overdue': x.daysOverdue })),
+      ...lastPend.needsShowcause.map((x) => ({ Type: 'ShowCause', '123D No.': x.noticeNo, Name: x.name, Date: x.date, 'Days Overdue': x.daysOverdue })),
+      ...lastPend.needsSeal.map((x) => ({ Type: '156/446', '123D No.': x.noticeNo, Name: x.name, Date: x.date, 'Days Overdue': x.daysOverdue })),
+    ];
+    TaxUI.renderTablePreview(document.getElementById('pendPreview'), { cols: ['Type', '123D No.', 'Name', 'Date', 'Days Overdue'], rows });
+    document.getElementById('pendOut').hidden = false;
+    document.getElementById('applyEscBtn').disabled = lastPend.totalEscalations === 0;
+  });
+
+  document.getElementById('applyEscBtn').addEventListener('click', () => {
+    if (!lastPend) return;
+    const res = NoticesCore.applyEscalationUpdates(noticeTbl.rows, lastPend);
+    noticeTbl.rows = res.rows;
+    syncWb();
+    document.getElementById('applyEscBtn').disabled = true;
+  });
+
+  // B1 Generate Word Notices ZIP
+  document.getElementById('genZipBtn').addEventListener('click', async () => {
+    const st = document.getElementById('genStatus');
+    st.hidden = false; st.textContent = 'Generating Word documents...';
+    try {
+      const res = await NoticesCore.generateNoticesZip(templates, noticeTbl.rows, floorTbl.rows, {
+        onlyPending: document.getElementById('genOnlyPending').checked,
+        forceType: document.getElementById('genForceType').value || null,
+      });
+      if (!res.zipBytes) {
+        st.textContent = `No notices generated. Skipped: ${res.skipped.length} (${res.skipped[0] ? res.skipped[0].reason : 'none pending'})`;
+        return;
+      }
+      TaxUI.downloadBytes(res.zipBytes, `notices_${AtrTools.todayDmyKolkata()}.zip`, 'application/zip');
+      st.textContent = `Generated ${res.generated.length} .docx files in ZIP.${res.skipped.length ? ` Skipped ${res.skipped.length}.` : ''}`;
+    } catch (e) { st.textContent = 'Error: ' + e.message; }
+  });
+
+  // B3 PDF / Text extraction
+  async function ensurePdfJs() {
+    if (window.pdfjsLib) return window.pdfjsLib;
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = res; s.onerror = () => rej(new Error('Could not load pdf.js (offline? Paste notice text instead).'));
+      document.head.appendChild(s);
+    });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return window.pdfjsLib;
+  }
+
+  function renderPdfResults() {
+    const noticeRows = pdfExtractions.map((e) => ({
+      '123D No.': e['123D No.'], '123D Date': e['123D Date'], '123D Due Date': e['123D Due Date'],
+      Name: e.Name, Address: e.Address, 'UPIC No.': e['UPIC No.'], NoticeYears: e.NoticeYears, Floors: e.FloorData.length,
+    }));
+    TaxUI.renderTablePreview(document.getElementById('pdfOut'), {
+      cols: ['123D No.', '123D Date', '123D Due Date', 'Name', 'Address', 'UPIC No.', 'NoticeYears', 'Floors'],
+      rows: noticeRows,
+    });
+    document.getElementById('appendPdfBtn').disabled = !pdfExtractions.length;
+    document.getElementById('dlPdfExcelBtn').disabled = !pdfExtractions.length;
+  }
+
+  document.getElementById('f-pdfs').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const st = document.getElementById('pdfStatus');
+    st.textContent = 'Extracting text...';
+    pdfExtractions = [];
+    try {
+      let pdfjs = null;
+      if (files.some((f) => f.name.toLowerCase().endsWith('.pdf'))) pdfjs = await ensurePdfJs();
+      for (const f of files) {
+        let text = '';
+        if (f.name.toLowerCase().endsWith('.txt')) {
+          text = await f.text();
+        } else {
+          const doc = await pdfjs.getDocument({ data: await f.arrayBuffer() }).promise;
+          for (let i = 1; i <= doc.numPages; i++) {
+            const page = await doc.getPage(i);
+            const tc = await page.getTextContent();
+            text += tc.items.map((it) => it.str).join(' ') + '\n';
+          }
+        }
+        pdfExtractions.push(NoticesCore.extract123dFromText(text, f.name));
+      }
+      st.textContent = `Extracted ${pdfExtractions.length} notice(s).`;
+      renderPdfResults();
+    } catch (ex) { st.textContent = ex.message; }
+  });
+
+  document.getElementById('parseTextBtn').addEventListener('click', () => {
+    const txt = document.getElementById('pdfText').value.trim();
+    if (!txt) return;
+    pdfExtractions = [NoticesCore.extract123dFromText(txt, 'pasted.txt')];
+    document.getElementById('pdfStatus').textContent = 'Parsed pasted notice.';
+    renderPdfResults();
+  });
+
+  document.getElementById('appendPdfBtn').addEventListener('click', () => {
+    for (const e of pdfExtractions) {
+      noticeTbl.rows.push({
+        '123D No.': e['123D No.'], '123D Date': e['123D Date'], '123D Due Date': e['123D Due Date'],
+        Name: e.Name, Address: e.Address, 'UPIC Notice': e['UPIC No.'], Status: 'Generated',
+      });
+      for (const f of e.FloorData) floorTbl.rows.push(f);
+    }
+    syncWb();
+    document.getElementById('pdfStatus').textContent = `Appended ${pdfExtractions.length} notice(s) to workbook.`;
+  });
+
+  document.getElementById('dlPdfExcelBtn').addEventListener('click', async () => {
+    const nRows = pdfExtractions.map((e) => ({
+      '123D No.': e['123D No.'], '123D Date': e['123D Date'], '123D Due Date': e['123D Due Date'],
+      Name: e.Name, Address: e.Address, 'UPIC No.': e['UPIC No.'], NoticeYears: e.NoticeYears,
+    }));
+    const fRows = pdfExtractions.flatMap((e) => e.FloorData);
+    const wb = AtrExport.buildMultiSheetWorkbook(ExcelJS, [
+      { name: 'NoticeDetails', table: { cols: ['123D No.', '123D Date', '123D Due Date', 'Name', 'Address', 'UPIC No.', 'NoticeYears'], rows: nRows } },
+      { name: 'FloorDetails', table: { cols: ['123D No.', 'Year', 'Floor', 'UAV', 'Area', 'AF', 'SF', 'UF', 'OF', 'AV'], rows: fRows } },
+    ]);
+    TaxUI.downloadBytes(await AtrExport.wbToBlob(wb), `extracted_123d_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+})();
+</script>
+</body>
+</html>
