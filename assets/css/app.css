@@ -28,25 +28,25 @@
   --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 :root[data-theme="dark"] {
-  --paper: #0d1520; --sheet: #152131; --sheet-2: #1b2a3e; --ink: #e8eff7; --ink-2: #9db0c7; --line: #293a50;
-  --blue: #7ab3ea; --blue-soft: #1a334d; --purple: #cfa8e6;
-  --danger: #ff8a80; --danger-soft: #3a1d20;
-  --ok: #6fd3a0; --ok-soft: #143625;
-  --warn: #f5c062; --warn-soft: #3a2b12;
-  --tax: #1c3550; --elec: #4a3a22;
-  --c1: #1c3550; --c2: #1d4332; --c3: #4a4424; --c4: #3b2b4a; --c5: #4a3a22; --c6: #4a2a2e;
-  --focus: #79b8ff; --shadow: 0 4px 16px rgba(0, 0, 0, .35);
+  --paper: #161715; --sheet: #1f201e; --sheet-2: #262825; --ink: #ecece8; --ink-2: #9a9a93; --line: #33342f;
+  --blue: #4cc3a3; --blue-soft: #1b332c; --purple: #cfa8e6;
+  --danger: #f97066; --danger-soft: #3a1d20;
+  --ok: #4cc3a3; --ok-soft: #163029;
+  --warn: #f0a548; --warn-soft: #3a2b12;
+  --tax: #1b332c; --elec: #3a2b12;
+  --c1: #1b332c; --c2: #1d4332; --c3: #4a4424; --c4: #3b2b4a; --c5: #3a2b12; --c6: #4a2a2e;
+  --focus: #4cc3a3; --shadow: 0 4px 16px rgba(0, 0, 0, .4);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0d1520; --sheet: #152131; --sheet-2: #1b2a3e; --ink: #e8eff7; --ink-2: #9db0c7; --line: #293a50;
-    --blue: #7ab3ea; --blue-soft: #1a334d; --purple: #cfa8e6;
-    --danger: #ff8a80; --danger-soft: #3a1d20;
-    --ok: #6fd3a0; --ok-soft: #143625;
-    --warn: #f5c062; --warn-soft: #3a2b12;
-    --tax: #1c3550; --elec: #4a3a22;
-    --c1: #1c3550; --c2: #1d4332; --c3: #4a4424; --c4: #3b2b4a; --c5: #4a3a22; --c6: #4a2a2e;
-    --focus: #79b8ff; --shadow: 0 4px 16px rgba(0, 0, 0, .35);
+    --paper: #161715; --sheet: #1f201e; --sheet-2: #262825; --ink: #ecece8; --ink-2: #9a9a93; --line: #33342f;
+    --blue: #4cc3a3; --blue-soft: #1b332c; --purple: #cfa8e6;
+    --danger: #f97066; --danger-soft: #3a1d20;
+    --ok: #4cc3a3; --ok-soft: #163029;
+    --warn: #f0a548; --warn-soft: #3a2b12;
+    --tax: #1b332c; --elec: #3a2b12;
+    --c1: #1b332c; --c2: #1d4332; --c3: #4a4424; --c4: #3b2b4a; --c5: #3a2b12; --c6: #4a2a2e;
+    --focus: #4cc3a3; --shadow: 0 4px 16px rgba(0, 0, 0, .4);
   }
 }
 
@@ -75,7 +75,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 
 /* ---- Topbar & Multi-Page Navigation ---- */
 .topbar { background: #10243d; color: #eef2f6; border-bottom: 2px solid rgba(255,255,255,.1); position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
-:root[data-theme="dark"] .topbar { background: #09101a; }
+:root[data-theme="dark"] .topbar { background: #111210; border-bottom-color: #33342f; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .topbar { background: #111210; border-bottom-color: #33342f; }
+}
 .topbar-in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .brand { font: 800 1.05rem var(--font-display); color: #fff; text-decoration: none; letter-spacing: -.02em; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .brand-dot { width: 10px; height: 10px; border-radius: 2px; background: #6fd3a0; display: inline-block; }
