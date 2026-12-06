@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare ATRs (Diff) — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Compare Today’s ATR with Yesterday’s</h1>
+    <p>Detects new UPICs (green), removed UPICs/values (red), and changed values (yellow), using canonical address normalization to suppress whitespace and ordering noise.</p>
+    <p class="privacy">Runs entirely in your browser. Nothing is uploaded.</p>
+  </div>
+
+  <section class="step">
+    <h2><span class="step-badge">1</span> Choose Both ATR Workbooks</h2>
+    <div class="parcels">
+      <div class="parcel" data-role="tax" id="z-today">
+        <h3>Today’s ATR</h3>
+        <p class="hint">Latest <code>atr.xlsx</code> (first sheet is read).</p>
+        <div class="pick"><label class="btn" for="f-today" tabindex="0">Choose file</label><input class="sr" type="file" id="f-today" accept=".xlsx,.xlsm,.xls,.csv"></div>
+        <div class="fileinfo" id="i-today"></div>
+      </div>
+      <div class="parcel" data-role="elec" id="z-yest">
+        <h3>Yesterday’s ATR</h3>
+        <p class="hint">Previous <code>yesterday_atr.xlsx</code> to compare against.</p>
+        <div class="pick"><label class="btn" for="f-yest" tabindex="0">Choose file</label><input class="sr" type="file" id="f-yest" accept=".xlsx,.xlsm,.xls,.csv"></div>
+        <div class="fileinfo" id="i-yest"></div>
+      </div>
+    </div>
+    <div class="runrow">
+      <button class="btn primary" id="runBtn" type="button" disabled>Compare ATRs</button>
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="msg" id="err" role="alert" hidden></div>
+  </section>
+
+  <section class="step" id="outSec" hidden>
+    <h2><span class="step-badge">2</span> Differences Found</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="runrow">
+      <button class="btn ok" id="dlBtn" type="button">Download diff_atr.xlsx</button>
+      <input type="search" id="find" placeholder="Filter by UPIC, Ward, Address..." style="max-width:340px">
+    </div>
+    <div id="preview" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from <code>excel.py</code> (<code>ATRProcessor.diff_atr</code>, <code>_canonicalize_address</code>, <code>_process_diff_dataframes</code>).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/atr-tools.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('diff', 1);
+  let todayTbl = null, yestTbl = null, lastRes = null;
+  const runBtn = document.getElementById('runBtn');
+  const status = document.getElementById('status');
+  const err = document.getElementById('err');
+
+  function syncBtn() { runBtn.disabled = !(todayTbl && yestTbl); }
+
+  async function loadOne(file, which) {
+    err.hidden = true;
+    status.textContent = 'Reading ' + file.name + '...';
+    try {
+      const r = await TaxUI.readFileAoa(XLSX, file, 0);
+      const tbl = AtrCore.tableFromAoa(r.aoa, 0);
+      if (which === 'today') {
+        todayTbl = tbl;
+        document.getElementById('z-today').classList.add('loaded');
+        document.getElementById('i-today').innerHTML = `${TaxUI.esc(file.name)} <small>(${tbl.rows.length} rows, ${tbl.cols.length} cols)</small>`;
+      } else {
+        yestTbl = tbl;
+        document.getElementById('z-yest').classList.add('loaded');
+        document.getElementById('i-yest').innerHTML = `${TaxUI.esc(file.name)} <small>(${tbl.rows.length} rows, ${tbl.cols.length} cols)</small>`;
+      }
+      status.textContent = '';
+      syncBtn();
+    } catch (e) { err.hidden = false; err.textContent = e.message; status.textContent = ''; }
+  }
+
+  TaxUI.wireDropzone(document.getElementById('z-today'), document.getElementById('f-today'), (fs) => loadOne(fs[0], 'today'));
+  TaxUI.wireDropzone(document.getElementById('z-yest'), document.getElementById('f-yest'), (fs) => loadOne(fs[0], 'yest'));
+
+  function renderPreview() {
+    if (!lastRes) return;
+    TaxUI.renderTablePreview(document.getElementById('preview'), lastRes.table, {
+      highlights: lastRes.highlights,
+      filter: document.getElementById('find').value,
+    });
+  }
+
+  runBtn.addEventListener('click', () => {
+    err.hidden = true;
+    try {
+      lastRes = AtrTools.diffAtr(todayTbl, yestTbl);
+      const s = lastRes.stats;
+      document.getElementById('kpis').innerHTML = `
+        <div class="kpi ok"><div class="lbl">New UPICs</div><div class="val">${s.added}</div></div>
+        <div class="kpi warn"><div class="lbl">Changed UPICs</div><div class="val">${s.changed}</div></div>
+        <div class="kpi danger"><div class="lbl">Removed UPICs</div><div class="val">${s.removed}</div></div>
+        <div class="kpi"><div class="lbl">Unchanged</div><div class="val">${s.unchanged}</div></div>`;
+      document.getElementById('outSec').hidden = false;
+      renderPreview();
+      status.textContent = lastRes.table.rows.length ? `${lastRes.table.rows.length} differing rows found.` : 'No differences found.';
+    } catch (e) { err.hidden = false; err.textContent = e.message; }
+  });
+
+  document.getElementById('find').addEventListener('input', renderPreview);
+  document.getElementById('dlBtn').addEventListener('click', async () => {
+    if (!lastRes) return;
+    const blob = await AtrExport.toBlob(ExcelJS, lastRes.table, null, 'diff', { highlights: lastRes.highlights, diffLegend: true });
+    TaxUI.downloadBytes(blob, `diff_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+})();
+</script>
+</body>
+</html>

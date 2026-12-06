@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean &amp; Validate — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Clean, Enrich &amp; Validate</h1>
+    <p>Four utility tools on any Excel/CSV property sheet: collapse duplicate addresses (A10), fill colonies from addresses (A11), check ATR data quality (B7), and clean dates, text &amp; PTR factors (B8).</p>
+    <p class="privacy">Runs entirely in your browser. Nothing is uploaded.</p>
+  </div>
+
+  <section class="step">
+    <h2><span class="step-badge">1</span> Open Any Excel or CSV File</h2>
+    <div class="parcel" data-role="tax" id="z-file">
+      <p class="hint">Drop an ATR, notice, or address workbook here.</p>
+      <div class="pick"><label class="btn" for="f-file" tabindex="0">Choose file</label><input class="sr" type="file" id="f-file" accept=".xlsx,.xlsm,.xls,.csv"></div>
+      <div class="fileinfo" id="i-file"></div>
+      <div class="map" id="colMap" hidden>
+        <div class="field"><label for="addrCol">Property Address column</label><select id="addrCol"></select></div>
+        <div class="field"><label for="colCol">Target Colony column</label><input type="text" id="colCol" value="Colony"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="settings">
+        <div>
+          <label class="opt"><input type="checkbox" id="opDedupe" checked><span><b>A10 · Tidy duplicate addresses</b> (fuzzy threshold 88%)</span></label>
+          <label class="opt"><input type="checkbox" id="opColony" checked><span><b>A11 · Add / fill Colony column</b> from address</span></label>
+        </div>
+        <div>
+          <label class="opt"><input type="checkbox" id="opDates"><span><b>B8 · Normalize Excel dates</b> &amp; fix 1970 epoch issues</span></label>
+          <label class="opt"><input type="checkbox" id="opPtr"><span><b>B8 · Clean PTR factors</b> (<code>_UF</code>, <code>_SF</code>, <code>_OF</code>, <code>_AF</code> trailing zeros) &amp; text</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="runrow">
+      <button class="btn primary" id="runClean" type="button" disabled>Run Selected Operations</button>
+      <button class="btn" id="runCheck" type="button" disabled>B7 · Run Quality Check Only</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="msg" id="err" role="alert" hidden></div>
+  </section>
+
+  <section class="step" id="outSec" hidden>
+    <h2><span class="step-badge">2</span> Quality &amp; Output</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="runrow">
+      <button class="btn ok" id="dlClean" type="button">Download Cleaned .xlsx</button>
+      <button class="btn" id="dlIssues" type="button" hidden>Download Quality Issues .xlsx</button>
+      <input type="search" id="find" placeholder="Filter preview..." style="max-width:300px">
+    </div>
+    <div class="tabs" id="viewTabs" hidden>
+      <button type="button" aria-selected="true" data-v="data">Cleaned Data</button>
+      <button type="button" aria-selected="false" data-v="issues">Quality Issues</button>
+    </div>
+    <div id="preview" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from <code>excel.py</code> (<code>dedupe_property_addresses</code>, <code>add_colonies</code>, <code>clean_ptr_factors</code>, <code>DataCleaner</code>), <code>db_utils.py</code> (<code>validate_atr_data</code>), and <code>db_utils_final.py</code> (<code>normalize_excel_dates</code>).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/atr-tools.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('clean', 1);
+  let srcTbl = null, outTbl = null, valRes = null, activeView = 'data', srcName = 'cleaned';
+  const err = document.getElementById('err');
+
+  TaxUI.wireDropzone(document.getElementById('z-file'), document.getElementById('f-file'), async (fs) => {
+    err.hidden = true;
+    try {
+      const r = await TaxUI.readFileAoa(XLSX, fs[0], 0);
+      srcTbl = AtrCore.tableFromAoa(r.aoa, 0);
+      srcName = fs[0].name.replace(/\.[^.]+$/, '');
+      document.getElementById('z-file').classList.add('loaded');
+      document.getElementById('i-file').innerHTML = `${TaxUI.esc(fs[0].name)} <small>(${srcTbl.rows.length} rows, ${srcTbl.cols.length} cols)</small>`;
+      const sel = document.getElementById('addrCol');
+      sel.innerHTML = srcTbl.cols.map((c) => `<option value="${TaxUI.esc(c)}"${/property address/i.test(c) ? ' selected' : ''}>${TaxUI.esc(c)}</option>`).join('');
+      document.getElementById('colMap').hidden = false;
+      document.getElementById('runClean').disabled = false;
+      document.getElementById('runCheck').disabled = false;
+    } catch (e) { err.hidden = false; err.textContent = e.message; }
+  });
+
+  function renderView() {
+    const tbl = activeView === 'issues' && valRes ? valRes.issuesTable : outTbl;
+    TaxUI.renderTablePreview(document.getElementById('preview'), tbl, { filter: document.getElementById('find').value });
+  }
+
+  document.querySelectorAll('#viewTabs button').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#viewTabs button').forEach((x) => x.setAttribute('aria-selected', 'false'));
+      b.setAttribute('aria-selected', 'true');
+      activeView = b.dataset.v;
+      renderView();
+    });
+  });
+
+  function showResults(summaryKpis) {
+    valRes = AtrTools.validateAtrData(outTbl);
+    const qCls = valRes.qualityScore >= 95 ? 'ok' : valRes.qualityScore >= 80 ? 'warn' : 'danger';
+    document.getElementById('kpis').innerHTML = summaryKpis + `
+      <div class="kpi ${qCls}"><div class="lbl">Quality Score</div><div class="val">${valRes.qualityScore}%</div><div class="sub">${valRes.missingUpic} miss UPIC · ${valRes.duplicateUpic} dup · ${valRes.missingWard} miss Ward</div></div>`;
+    document.getElementById('outSec').hidden = false;
+    document.getElementById('dlIssues').hidden = !valRes.issueRows.length;
+    document.getElementById('viewTabs').hidden = !valRes.issueRows.length;
+    renderView();
+  }
+
+  document.getElementById('runClean').addEventListener('click', () => {
+    err.hidden = true;
+    try {
+      let cur = { cols: srcTbl.cols.slice(), rows: srcTbl.rows.map((r) => Object.assign({}, r)) };
+      let deduped = 0, colonies = 0, datesFixed = 0;
+      const addrCol = document.getElementById('addrCol').value;
+      const colCol = document.getElementById('colCol').value.trim() || 'Colony';
+
+      if (document.getElementById('opDedupe').checked) {
+        const d = AtrTools.dedupeTableAddresses(cur, addrCol);
+        cur = d.table; deduped = d.changed;
+      }
+      if (document.getElementById('opColony').checked) {
+        const c = AtrTools.addColoniesToTable(cur, addrCol, colCol);
+        cur = c.table; colonies = c.filled;
+      }
+      if (document.getElementById('opDates').checked) {
+        const dt = AtrTools.normalizeExcelDates(cur);
+        cur = { cols: dt.cols, rows: dt.rows }; datesFixed = dt.fixed;
+      }
+      if (document.getElementById('opPtr').checked) {
+        const p = AtrTools.cleanPtrFactors(cur);
+        const t = AtrTools.cleanTextColumns({ cols: p.cols, rows: p.rows });
+        cur = { cols: t.cols, rows: t.rows };
+      }
+      outTbl = cur;
+      activeView = 'data';
+      showResults(`
+        <div class="kpi"><div class="lbl">Total Rows</div><div class="val">${outTbl.rows.length}</div></div>
+        <div class="kpi ok"><div class="lbl">Addresses Tidied</div><div class="val">${deduped}</div></div>
+        <div class="kpi ok"><div class="lbl">Colonies Filled</div><div class="val">${colonies}</div></div>
+        <div class="kpi"><div class="lbl">Dates Normalized</div><div class="val">${datesFixed}</div></div>`);
+    } catch (e) { err.hidden = false; err.textContent = e.message; }
+  });
+
+  document.getElementById('runCheck').addEventListener('click', () => {
+    err.hidden = true;
+    outTbl = srcTbl;
+    activeView = 'issues';
+    showResults(`<div class="kpi"><div class="lbl">Total Rows</div><div class="val">${outTbl.rows.length}</div></div>`);
+  });
+
+  document.getElementById('find').addEventListener('input', renderView);
+  document.getElementById('dlClean').addEventListener('click', async () => {
+    if (outTbl) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, outTbl), `${srcName}_cleaned.xlsx`);
+  });
+  document.getElementById('dlIssues').addEventListener('click', async () => {
+    if (valRes) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, valRes.issuesTable, null, 'QualityIssues'), `${srcName}_issues.xlsx`);
+  });
+})();
+</script>
+</body>
+</html>

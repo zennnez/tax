@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HQ &amp; Non-Filers — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>HQ Payments &amp; Non-Filer Suite</h1>
+    <p>Merge HQ (stolen) tax and Suniyo payments into the ATR, identify current-year non-filers with average historical tax, or build the zone-level HQ non-filer combined workbook &amp; ward summary.</p>
+    <p class="privacy">Runs entirely in your browser. Nothing is uploaded.</p>
+  </div>
+
+  <div class="tabs" role="tablist" id="modeTabs">
+    <button type="button" role="tab" aria-selected="true" data-tab="t-hq">A7 · HQ (Stolen) Payments</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="t-nf">A8 · Find Non-Filers</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="t-hqnf">A9 · HQ Non-Filer Report</button>
+  </div>
+
+  <!-- A7: HQ Payments -->
+  <section class="step tab-pane" id="t-hq">
+    <div class="parcels">
+      <div class="parcel" data-role="tax" id="z-hq-atr">
+        <h3>Master ATR</h3>
+        <p class="hint">Upload <code>atr.xlsx</code>.</p>
+        <div class="pick"><label class="btn" for="f-hq-atr" tabindex="0">Choose ATR</label><input class="sr" type="file" id="f-hq-atr" accept=".xlsx,.xlsm,.xls"></div>
+        <div class="fileinfo" id="i-hq-atr"></div>
+      </div>
+      <div class="parcel" data-role="elec" id="z-hq-files">
+        <h3>HQ Tax &amp; HQ Suniyo Files</h3>
+        <p class="hint">Select <code>25-26_hq.csv</code> / <code>26-27_hq.csv</code> and <code>suniyo_hq_*.csv</code>.</p>
+        <div class="pick"><label class="btn" for="f-hq-files" tabindex="0">Choose HQ files</label><input class="sr" type="file" id="f-hq-files" multiple accept=".csv,.xlsx,.xls"></div>
+        <div class="fileinfo" id="i-hq-files"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <div class="field" style="max-width:220px">
+        <label for="hqFy">Suniyo / Current FY label</label>
+        <input type="text" id="hqFy" placeholder="e.g. 26-27">
+      </div>
+    </div>
+    <div class="runrow">
+      <button class="btn primary" id="runHq" type="button" disabled>Merge HQ Payments</button>
+      <span class="status" id="st-hq"></span>
+    </div>
+    <div class="msg" id="e-hq" role="alert" hidden></div>
+    <div id="out-hq" hidden>
+      <div class="kpis" id="kpi-hq"></div>
+      <div class="runrow">
+        <button class="btn ok" id="dl-hq-atr" type="button">Download ATR with HQ cols</button>
+        <button class="btn" id="dl-hq-stolen" type="button">Download Stolen UPICs only</button>
+      </div>
+      <div id="pv-hq" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- A8: Find Non-Filers -->
+  <section class="step tab-pane" id="t-nf" hidden>
+    <div class="parcel" data-role="tax" id="z-nf-atr">
+      <h3>Master ATR</h3>
+      <p class="hint">Upload <code>atr.xlsx</code>. Picks properties with no payment in the target FY or Suniyo and computes <code>Avg Tax</code> from earlier paid years.</p>
+      <div class="pick"><label class="btn" for="f-nf-atr" tabindex="0">Choose ATR</label><input class="sr" type="file" id="f-nf-atr" accept=".xlsx,.xlsm,.xls"></div>
+      <div class="fileinfo" id="i-nf-atr"></div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <div class="settings">
+        <div class="field"><label for="nfFy">Target Financial Year</label><input type="text" id="nfFy" placeholder="e.g. 26-27"></div>
+        <div class="field">
+          <label class="opt"><input type="checkbox" id="nfCleanAvg" checked><span>Drop rows with no historical Avg Tax</span></label>
+          <label class="opt"><input type="checkbox" id="nfReqMob" checked><span>Require valid Mobile No.</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="runrow">
+      <button class="btn primary" id="runNf" type="button" disabled>Find Non-Filers</button>
+      <span class="status" id="st-nf"></span>
+    </div>
+    <div class="msg" id="e-nf" role="alert" hidden></div>
+    <div id="out-nf" hidden>
+      <div class="kpis" id="kpi-nf"></div>
+      <div class="runrow">
+        <button class="btn ok" id="dl-nf" type="button">Download nonfiler.xlsx</button>
+        <input type="search" id="find-nf" placeholder="Search UPIC, Owner, Ward..." style="max-width:300px">
+      </div>
+      <div id="pv-nf" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- A9: HQ Non-Filer Report -->
+  <section class="step tab-pane" id="t-hqnf" hidden>
+    <div class="parcel" data-role="tax" id="z-hqnf">
+      <h3>HQ Non-Filer Source Files</h3>
+      <p class="hint">Drop all available inputs at once (auto-detected by filename): <code>NON-RESIDENTIAL.xlsx</code>, <code>RESIDENTIAL.xlsx</code>, <code>24-25.CSV</code>, <code>25-26.CSV</code>, <code>26-27.CSV</code>, and merged <code>notices.xlsx</code>.</p>
+      <div class="pick"><label class="btn" for="f-hqnf" tabindex="0">Choose files</label><input class="sr" type="file" id="f-hqnf" multiple accept=".xlsx,.xlsm,.xls,.csv"></div>
+      <div class="fileinfo" id="i-hqnf"></div>
+    </div>
+    <div class="runrow">
+      <button class="btn primary" id="runHqNf" type="button" disabled>Build HQ Non-Filer Report</button>
+      <span class="status" id="st-hqnf"></span>
+    </div>
+    <div class="msg" id="e-hqnf" role="alert" hidden></div>
+    <div id="out-hqnf" hidden>
+      <div class="kpis" id="kpi-hqnf"></div>
+      <div class="runrow">
+        <button class="btn ok" id="dl-hqnf-sum" type="button">Download NonFilerReport (Summary)</button>
+        <button class="btn" id="dl-hqnf-data" type="button">Download NonFilerData (Combined)</button>
+      </div>
+      <div id="pv-hqnf" style="margin-top:12px"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from <code>excel.py</code> (<code>StolenProcessor</code>, <code>NonFilerProcessor</code>).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/atr-tools.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('hq', 1);
+  const curFy = AtrTools.getFyShortLabel();
+  document.getElementById('hqFy').value = curFy;
+  document.getElementById('nfFy').value = curFy;
+
+  // Tabs
+  document.querySelectorAll('#modeTabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#modeTabs button').forEach((b) => b.setAttribute('aria-selected', 'false'));
+      btn.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.tab-pane').forEach((p) => { p.hidden = p.id !== btn.dataset.tab; });
+    });
+  });
+
+  // A7 state
+  let hqAtr = null, hqFiles = [], hqRes = null;
+  const syncHq = () => { document.getElementById('runHq').disabled = !(hqAtr && hqFiles.length); };
+  TaxUI.wireDropzone(document.getElementById('z-hq-atr'), document.getElementById('f-hq-atr'), async (fs) => {
+    const r = await TaxUI.readFileAoa(XLSX, fs[0], 0);
+    hqAtr = AtrCore.tableFromAoa(r.aoa, 0);
+    document.getElementById('z-hq-atr').classList.add('loaded');
+    document.getElementById('i-hq-atr').innerHTML = `${TaxUI.esc(fs[0].name)} <small>(${hqAtr.rows.length} rows)</small>`;
+    syncHq();
+  });
+  TaxUI.wireDropzone(document.getElementById('z-hq-files'), document.getElementById('f-hq-files'), async (fs) => {
+    hqFiles = [];
+    for (const f of fs) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      hqFiles.push({ name: f.name, ext: r.ext, aoa: r.aoa, kind: /suniyo/i.test(f.name) ? 'suniyo' : 'tax_hq' });
+    }
+    document.getElementById('z-hq-files').classList.add('loaded');
+    document.getElementById('i-hq-files').textContent = hqFiles.map((x) => x.name).join(', ');
+    syncHq();
+  });
+  document.getElementById('runHq').addEventListener('click', () => {
+    const eEl = document.getElementById('e-hq'); eEl.hidden = true;
+    try {
+      hqRes = AtrTools.mergeStolen(hqAtr, hqFiles, { fyShort: document.getElementById('hqFy').value.trim() || curFy });
+      const s = hqRes.stats;
+      document.getElementById('kpi-hq').innerHTML = `
+        <div class="kpi"><div class="lbl">ATR Rows</div><div class="val">${s.totalAtr}</div></div>
+        <div class="kpi"><div class="lbl">HQ UPICs</div><div class="val">${s.hqUpics}</div></div>
+        <div class="kpi ok"><div class="lbl">Matched in ATR</div><div class="val">${s.matched}</div></div>
+        <div class="kpi warn"><div class="lbl">Non-Zero HQ Paid</div><div class="val">${s.nonzero}</div></div>`;
+      document.getElementById('out-hq').hidden = false;
+      TaxUI.renderTablePreview(document.getElementById('pv-hq'), hqRes.stolenTable);
+    } catch (e) { eEl.hidden = false; eEl.textContent = e.message; }
+  });
+  document.getElementById('dl-hq-atr').addEventListener('click', async () => {
+    if (hqRes) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, hqRes.table), `atr_hq_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+  document.getElementById('dl-hq-stolen').addEventListener('click', async () => {
+    if (hqRes) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, hqRes.stolenTable), `stolen_upics_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+
+  // A8 state
+  let nfAtr = null, nfRes = null;
+  TaxUI.wireDropzone(document.getElementById('z-nf-atr'), document.getElementById('f-nf-atr'), async (fs) => {
+    const r = await TaxUI.readFileAoa(XLSX, fs[0], 0);
+    nfAtr = AtrCore.tableFromAoa(r.aoa, 0);
+    document.getElementById('z-nf-atr').classList.add('loaded');
+    document.getElementById('i-nf-atr').innerHTML = `${TaxUI.esc(fs[0].name)} <small>(${nfAtr.rows.length} rows)</small>`;
+    document.getElementById('runNf').disabled = false;
+  });
+  const showNf = () => { if (nfRes) TaxUI.renderTablePreview(document.getElementById('pv-nf'), nfRes.table, { filter: document.getElementById('find-nf').value }); };
+  document.getElementById('runNf').addEventListener('click', () => {
+    const eEl = document.getElementById('e-nf'); eEl.hidden = true;
+    try {
+      nfRes = AtrTools.findNonFilers(nfAtr, {
+        fy: document.getElementById('nfFy').value.trim() || curFy,
+        cleanAvg: document.getElementById('nfCleanAvg').checked,
+        requireMobile: document.getElementById('nfReqMob').checked,
+      });
+      document.getElementById('kpi-nf').innerHTML = `
+        <div class="kpi"><div class="lbl">ATR Total</div><div class="val">${nfRes.stats.inputRows}</div></div>
+        <div class="kpi warn"><div class="lbl">Non-Filers (${nfRes.fyShort})</div><div class="val">${nfRes.stats.nonFilerRows}</div></div>
+        <div class="kpi"><div class="lbl">Hist. Years Used</div><div class="val">${nfRes.stats.histYearsUsed}</div></div>`;
+      document.getElementById('out-nf').hidden = false;
+      showNf();
+    } catch (e) { eEl.hidden = false; eEl.textContent = e.message; }
+  });
+  document.getElementById('find-nf').addEventListener('input', showNf);
+  document.getElementById('dl-nf').addEventListener('click', async () => {
+    if (nfRes) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, nfRes.table), `nonfiler_${nfRes.fyShort}_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+
+  // A9 state
+  let hqnfInputs = {}, hqnfRes = null;
+  TaxUI.wireDropzone(document.getElementById('z-hqnf'), document.getElementById('f-hqnf'), async (fs) => {
+    hqnfInputs = {};
+    const names = [];
+    for (const f of fs) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      const ln = f.name.toLowerCase();
+      if (ln.includes('non-residential') || ln.includes('non_res')) hqnfInputs.nonResAoa = r.aoa;
+      else if (ln.includes('residential')) hqnfInputs.resAoa = r.aoa;
+      else if (ln.includes('24-25')) hqnfInputs.ot24Aoa = r.aoa;
+      else if (ln.includes('25-26')) hqnfInputs.ot25Aoa = r.aoa;
+      else if (ln.includes('26-27')) hqnfInputs.ot26Aoa = r.aoa;
+      else if (ln.includes('notice')) hqnfInputs.noticesAoa = r.aoa;
+      names.push(f.name);
+    }
+    document.getElementById('z-hqnf').classList.add('loaded');
+    document.getElementById('i-hqnf').textContent = names.join(', ');
+    document.getElementById('runHqNf').disabled = !names.length;
+  });
+  document.getElementById('runHqNf').addEventListener('click', () => {
+    const eEl = document.getElementById('e-hqnf'); eEl.hidden = true;
+    try {
+      hqnfRes = AtrTools.processHqNonFiler(hqnfInputs);
+      document.getElementById('kpi-hqnf').innerHTML = `
+        <div class="kpi"><div class="lbl">Combined UPICs</div><div class="val">${hqnfRes.combinedTable.rows.length}</div></div>
+        <div class="kpi ok"><div class="lbl">Wards Summarized</div><div class="val">${hqnfRes.summary.wards.length}</div></div>`;
+      document.getElementById('out-hqnf').hidden = false;
+      TaxUI.renderTablePreview(document.getElementById('pv-hqnf'), hqnfRes.combinedTable);
+    } catch (e) { eEl.hidden = false; eEl.textContent = e.message; }
+  });
+  document.getElementById('dl-hqnf-sum').addEventListener('click', async () => {
+    if (!hqnfRes) return;
+    const wb = AtrExport.buildSummaryWorkbook(ExcelJS, hqnfRes.summary.summaryData);
+    TaxUI.downloadBytes(await AtrExport.wbToBlob(wb), `NonFilerReport_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+  document.getElementById('dl-hqnf-data').addEventListener('click', async () => {
+    if (hqnfRes) TaxUI.downloadBytes(await AtrExport.toBlob(ExcelJS, hqnfRes.combinedTable), `NonFilerData_${AtrTools.todayDmyKolkata()}.xlsx`);
+  });
+})();
+</script>
+</body>
+</html>

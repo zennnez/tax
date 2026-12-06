@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filter ATR by Ward — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Filter the ATR by Ward</h1>
+    <p>Filter a full ATR workbook to selected wards, renumber <code>S. No.</code>, and carry over manual columns (<code>ScrapingStatus</code>, <code>Duplicate</code>, <code>Payments</code>, PTR &amp; <code>SU_</code> columns) from an older ward-filtered file.</p>
+    <p class="privacy">Runs entirely in your browser. Nothing is uploaded.</p>
+  </div>
+
+  <section class="step">
+    <h2><span class="step-badge">1</span> Input Files &amp; Wards</h2>
+    <div class="parcels">
+      <div class="parcel" data-role="tax" id="z-atr">
+        <h3>Master ATR</h3>
+        <p class="hint">Upload <code>atr.xlsx</code>.</p>
+        <div class="pick"><label class="btn" for="f-atr" tabindex="0">Choose ATR</label><input class="sr" type="file" id="f-atr" accept=".xlsx,.xlsm,.xls,.csv"></div>
+        <div class="fileinfo" id="i-atr"></div>
+      </div>
+      <div class="parcel" data-role="elec" id="z-old">
+        <h3>Old Filtered ATR <small style="font-weight:400">(optional)</small></h3>
+        <p class="hint">Carry over manual edits by UPIC No.</p>
+        <div class="pick"><label class="btn" for="f-old" tabindex="0">Choose old file</label><input class="sr" type="file" id="f-old" accept=".xlsx,.xlsm,.xls,.csv"></div>
+        <div class="fileinfo" id="i-old"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="field">
+        <label for="wards">Wards to keep (comma-separated)</label>
+        <input type="text" id="wards" placeholder="e.g. ADARSH NAGAR, MODEL TOWN (leave blank to keep all)">
+        <p class="note" id="detectedWards"></p>
+      </div>
+    </div>
+
+    <div class="runrow">
+      <button class="btn primary" id="runBtn" type="button" disabled>Filter &amp; Merge</button>
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="msg" id="err" role="alert" hidden></div>
+  </section>
+
+  <section class="step" id="outSec" hidden>
+    <h2><span class="step-badge">2</span> Filtered Result</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="runrow">
+      <button class="btn ok" id="dlBtn" type="button">Download Filtered ATR</button>
+      <input type="search" id="find" placeholder="Search filtered rows..." style="max-width:320px">
+    </div>
+    <div id="preview" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from <code>excel.py</code> (<code>ATRProcessor.filter_and_merge</code>, <code>prepare_filtered_atr</code>, <code>filter_atr_name</code>).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/atr-tools.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('ward-filter', 1);
+  let atrTbl = null, oldTbl = null, lastRes = null;
+  const runBtn = document.getElementById('runBtn');
+  const status = document.getElementById('status');
+  const err = document.getElementById('err');
+
+  async function loadFile(file, isOld) {
+    err.hidden = true;
+    status.textContent = 'Reading ' + file.name + '...';
+    try {
+      const r = await TaxUI.readFileAoa(XLSX, file, 0);
+      const tbl = AtrCore.tableFromAoa(r.aoa, 0);
+      if (isOld) {
+        oldTbl = tbl;
+        document.getElementById('z-old').classList.add('loaded');
+        document.getElementById('i-old').innerHTML = `${TaxUI.esc(file.name)} <small>(${tbl.rows.length} rows)</small>`;
+      } else {
+        atrTbl = tbl;
+        document.getElementById('z-atr').classList.add('loaded');
+        document.getElementById('i-atr').innerHTML = `${TaxUI.esc(file.name)} <small>(${tbl.rows.length} rows, ${tbl.cols.length} cols)</small>`;
+        if (tbl.cols.includes('Ward')) {
+          const wards = [...new Set(tbl.rows.map((x) => String(x.Ward || '').trim()).filter(Boolean))].sort();
+          document.getElementById('detectedWards').textContent = `Detected wards (${wards.length}): ${wards.slice(0, 12).join(', ')}${wards.length > 12 ? '...' : ''}`;
+        }
+        runBtn.disabled = false;
+      }
+      status.textContent = '';
+    } catch (e) { err.hidden = false; err.textContent = e.message; status.textContent = ''; }
+  }
+
+  TaxUI.wireDropzone(document.getElementById('z-atr'), document.getElementById('f-atr'), (fs) => loadFile(fs[0], false));
+  TaxUI.wireDropzone(document.getElementById('z-old'), document.getElementById('f-old'), (fs) => loadFile(fs[0], true));
+
+  function showPreview() {
+    if (lastRes) TaxUI.renderTablePreview(document.getElementById('preview'), lastRes.table, { filter: document.getElementById('find').value });
+  }
+
+  runBtn.addEventListener('click', () => {
+    err.hidden = true;
+    try {
+      const wl = TaxUI.parseWardsInput(document.getElementById('wards').value);
+      lastRes = AtrTools.filterAndMergeAtr(atrTbl, wl, oldTbl);
+      document.getElementById('kpis').innerHTML = `
+        <div class="kpi"><div class="lbl">Input Rows</div><div class="val">${atrTbl.rows.length}</div></div>
+        <div class="kpi ok"><div class="lbl">Filtered Rows</div><div class="val">${lastRes.table.rows.length}</div></div>
+        <div class="kpi"><div class="lbl">Manual Cols Carried</div><div class="val">${lastRes.carried}</div></div>
+        <div class="kpi"><div class="lbl">Output File</div><div class="val" style="font-size:1rem">${TaxUI.esc(lastRes.filename)}</div></div>`;
+      document.getElementById('outSec').hidden = false;
+      showPreview();
+    } catch (e) { err.hidden = false; err.textContent = e.message; }
+  });
+
+  document.getElementById('find').addEventListener('input', showPreview);
+  document.getElementById('dlBtn').addEventListener('click', async () => {
+    if (!lastRes) return;
+    const blob = await AtrExport.toBlob(ExcelJS, lastRes.table);
+    TaxUI.downloadBytes(blob, lastRes.filename);
+  });
+})();
+</script>
+</body>
+</html>

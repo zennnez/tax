@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build the ATR</title>
+<meta name="description" content="Merge yearly tax files, notices and geotags into one row per property, then build the ATR. Runs entirely in your browser.">
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../">Property tax toolkit</a>
+    <nav aria-label="Tools"><a href="../compare/">Compare electricity</a><a href="./" aria-current="page">Build the ATR</a></nav>
+    <span class="byline">Sudeep Kumar</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Build the ATR</h1>
+    <p>Four steps, each one a tool of its own: merge the yearly tax files, merge the notices, merge the geotags, then combine all three into the ATR. Each step keeps its result in this page, so the next step can use it, and each can be downloaded.</p>
+    <p class="privacy">Your files are read and merged in this browser. Nothing is uploaded.</p>
+  </div>
+
+  <section class="step">
+    <h2>Wards <small style="font-weight:400">(optional)</small></h2>
+    <div class="panel"><div class="field">
+      <label for="wards">Keep only these wards</label>
+      <input type="text" id="wards" placeholder="For example: ADARSH NAGAR, MODEL TOWN" style="width:100%;font:inherit;padding:8px 10px;min-height:42px;border:1.5px solid var(--ink-2);border-radius:4px;background:var(--sheet);color:var(--ink)">
+      <p class="note">Separate wards with commas. Leave empty to keep every ward. Applies to all four steps.</p>
+    </div></div>
+  </section>
+
+  <section class="step" id="st-tax">
+    <h2>1. Merge tax files</h2>
+    <div class="parcel" data-role="tax">
+      <p class="hint">The yearly tax downloads (20-21 to 26-27), the Samriddhi amnesty file and the Suniyo file. One row per UPIC comes out.</p>
+      <div class="pick"><label class="btn" for="f-tax" tabindex="0">Choose files</label><input class="sr" type="file" id="f-tax" multiple accept=".xlsx,.xlsm,.xls,.csv"></div>
+      <div class="fileinfo" id="l-tax" aria-live="polite"></div>
+    </div>
+    <div class="runrow"><button class="btn primary" id="r-tax" type="button" disabled>Merge tax files</button><span class="status" id="s-tax" role="status" aria-live="polite"></span></div>
+    <div class="msg" id="e-tax" role="alert" hidden></div>
+    <div class="res" id="o-tax"></div>
+  </section>
+
+  <section class="step" id="st-notice">
+    <h2>2. Merge notices</h2>
+    <div class="parcel" data-role="tax">
+      <p class="hint">The yearly notice files (2022-23 to 2026-27) and the Samriddhi status file. The year is read from each file name.</p>
+      <div class="pick"><label class="btn" for="f-notice" tabindex="0">Choose files</label><input class="sr" type="file" id="f-notice" multiple accept=".xlsx,.xlsm,.xls,.csv"></div>
+      <div class="fileinfo" id="l-notice" aria-live="polite"></div>
+    </div>
+    <div class="panel" style="margin-top:12px"><label class="opt"><input type="checkbox" id="fixiso"><span>Read dates such as 2024-03-01 as 1 March (the original swaps day and month when the day is 12 or less)</span></label></div>
+    <div class="runrow"><button class="btn primary" id="r-notice" type="button" disabled>Merge notices</button><span class="status" id="s-notice" role="status" aria-live="polite"></span></div>
+    <div class="msg" id="e-notice" role="alert" hidden></div>
+    <div class="res" id="o-notice"></div>
+  </section>
+
+  <section class="step" id="st-geo">
+    <h2>3. Merge geotag data</h2>
+    <div class="parcel" data-role="tax">
+      <p class="hint">The yearly geotag files (23-24 to 26-27). The year is read from each file name.</p>
+      <div class="pick"><label class="btn" for="f-geo" tabindex="0">Choose files</label><input class="sr" type="file" id="f-geo" multiple accept=".xlsx,.xlsm,.xls,.csv"></div>
+      <div class="fileinfo" id="l-geo" aria-live="polite"></div>
+    </div>
+    <div class="runrow"><button class="btn primary" id="r-geo" type="button" disabled>Merge geotag data</button><span class="status" id="s-geo" role="status" aria-live="polite"></span></div>
+    <div class="msg" id="e-geo" role="alert" hidden></div>
+    <div class="res" id="o-geo"></div>
+  </section>
+
+  <section class="step" id="st-atr">
+    <h2>4. Build the ATR</h2>
+    <div class="parcel" data-role="tax">
+      <p class="hint" id="atr-src">Uses the results of steps 1 to 3. To use files from an earlier day instead, choose the merged tax, notices and geotag files here.</p>
+      <div class="pick"><label class="btn" for="f-atr" tabindex="0">Choose merged files</label><input class="sr" type="file" id="f-atr" multiple accept=".xlsx,.xlsm,.xls"></div>
+      <div class="fileinfo" id="l-atr" aria-live="polite"></div>
+      <div class="pick" style="margin-top:14px"><label class="btn" for="f-old" tabindex="0">Choose the old ATR</label><input class="sr" type="file" id="f-old" accept=".xlsx,.xlsm,.xls"><span class="note" style="margin:0">Optional. Manual columns such as Payments, Duplicate and the PTR factor columns are carried over by UPIC.</span></div>
+      <div class="fileinfo" id="l-old" aria-live="polite"></div>
+    </div>
+    <div class="panel" style="margin-top:12px"><label class="opt"><input type="checkbox" id="latestgeo"><span>When a property has several geotag dates, show the latest (the original leaves it blank when there are more than two)</span></label></div>
+    <div class="runrow"><button class="btn primary" id="r-atr" type="button" disabled>Build the ATR</button><span class="status" id="s-atr" role="status" aria-live="polite"></span></div>
+    <div class="msg" id="e-atr" role="alert" hidden></div>
+    <div class="res" id="o-atr"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from the Python module <code>excel.py</code> (TaxProcessor, NoticeProcessor, GeotagProcessor, ATRProcessor). Output matches the original cell for cell on test data.</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>TaxUI.initShell('atr', 1);</script>
+<script src="../assets/js/atr-app.js"></script>
+</body>
+</html>
