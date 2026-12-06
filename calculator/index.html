@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCD Property Tax Calculator — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro no-print">
+    <h1>MCD Property Tax Calculator (UAM)</h1>
+    <p>Unit Area Method calculator across FY 2004-05 to present with multi-period floor segments, age/occupancy/use factors, ownership rebate, interest, 1% education cess, Excel export, printable PDF report, saved calculations, and live Tax Factors editor.</p>
+    <p class="privacy">All calculations, saved cases, and custom tax factors stay in your browser’s <code>localStorage</code>.</p>
+  </div>
+
+  <div class="tabs no-print" role="tablist" id="calcTabs">
+    <button type="button" role="tab" aria-selected="true" data-tab="c-calc">A16/A18 · Tax Calculator</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="c-factors">A17 · Tax Factors (factors.json)</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="c-saved">Saved Cases</button>
+  </div>
+
+  <!-- Calculator Tab -->
+  <section class="step tab-pane" id="c-calc">
+    <div class="panel no-print">
+      <h3>Property &amp; Assessment Settings</h3>
+      <div class="settings" style="margin-top:10px">
+        <div class="field"><label for="m-upic">UPIC No.</label><input type="text" id="m-upic" placeholder="e.g. 123456789012345"></div>
+        <div class="field"><label for="m-owner">Owner Name</label><input type="text" id="m-owner" placeholder="Owner name"></div>
+        <div class="field"><label for="m-addr">Property Address</label><input type="text" id="m-addr" placeholder="Address"></div>
+        <div class="field"><label for="m-ward">Ward</label><input type="text" id="m-ward" placeholder="e.g. MODEL TOWN"></div>
+      </div>
+      <div class="settings" style="margin-top:10px">
+        <div class="grid-3">
+          <div class="field"><label for="p-start">Start FY</label><input type="number" id="p-start" value="2004" min="2004" max="2030"></div>
+          <div class="field"><label for="p-end">End FY</label><input type="number" id="p-end" value="2025" min="2004" max="2030"></div>
+          <div class="field"><label for="p-asof">As Of Date</label><input type="date" id="p-asof"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="p-arrear">Arrear Amount (₹)</label><input type="number" id="p-arrear" value="0" step="0.01"></div>
+          <div class="field"><label for="p-arrear-paid">Arrear Paid (₹)</label><input type="number" id="p-arrear-paid" value="0" step="0.01"></div>
+          <div class="field"><label for="p-pen">Penalty %</label><input type="number" id="p-pen" value="50" step="1"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="p-poa">Paid on Account (₹)</label><input type="number" id="p-poa" value="0" step="0.01"></div>
+          <div class="field"><label for="p-excl">Excluded FYs (comma-sep, e.g. 2020,2021)</label><input type="text" id="p-excl" placeholder="e.g. 2020, 2021"></div>
+          <div class="field"><label for="p-av-ovr">AV Overrides (FY:AV, e.g. 2023:150000)</label><input type="text" id="p-av-ovr" placeholder="2023:150000, 2024:160000"></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label for="p-rate-ovr">Rate Overrides (FY:rate, e.g. 2024:0.12 or 12%)</label><input type="text" id="p-rate-ovr" placeholder="2024:0.12"></div>
+        </div>
+      </div>
+      <div class="runrow">
+        <label class="opt"><input type="checkbox" id="p-rebate"><span>Apply 30% Ownership Rebate (self-occupied residential, up to 100 sq m)</span></label>
+      </div>
+    </div>
+
+    <div class="panel no-print" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h3>Assessment Periods &amp; Floors</h3>
+        <button class="btn small" type="button" id="addPeriod">+ Add Mid-FY / New Period</button>
+      </div>
+      <div id="periodsList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="panel no-print" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h3>Year-wise / Lump-Sum Payments</h3>
+        <button class="btn small" type="button" id="addPmt">+ Add Payment</button>
+      </div>
+      <div id="pmtsList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="runrow no-print">
+      <button class="btn primary" type="button" id="calcBtn">Calculate Tax Dues</button>
+      <button class="btn" type="button" id="saveCaseBtn" disabled>Save Case</button>
+      <button class="btn ok" type="button" id="dlExcelBtn" disabled>Export Excel (.xlsx)</button>
+      <button class="btn" type="button" id="printBtn" disabled>Print / Save PDF</button>
+    </div>
+
+    <div id="calcOut" hidden style="margin-top:18px">
+      <div class="summary" id="printHeader">
+        <h2 id="printTitle">Property Tax Assessment Statement</h2>
+        <p class="more" id="printMeta"></p>
+      </div>
+      <div class="kpis" id="calcKpis"></div>
+      <div id="duesWrap"></div>
+      <h3 style="margin:20px 0 8px">Latest FY Floor-wise Annual Value Breakdown</h3>
+      <div id="avWrap"></div>
+    </div>
+  </section>
+
+  <!-- Tax Factors Tab -->
+  <section class="step tab-pane" id="c-factors" hidden>
+    <div class="panel">
+      <h3>Tax Factors Configuration (<code>factors.json</code>)</h3>
+      <p class="more">Edit age factors, rates, occupancy multipliers, or education cess rules. Overrides are saved in <code>localStorage</code> and used immediately by the calculator.</p>
+      <textarea id="factorsJson" style="min-height:360px;font-family:monospace;font-size:.82rem;margin-top:10px"></textarea>
+      <div class="runrow">
+        <button class="btn primary" type="button" id="saveFactorsBtn">Save Factors</button>
+        <button class="btn" type="button" id="dlFactorsBtn">Download factors.json</button>
+        <button class="btn danger" type="button" id="resetFactorsBtn">Reset to Default</button>
+        <span class="status" id="st-factors"></span>
+      </div>
+      <div class="msg" id="e-factors" role="alert" hidden></div>
+    </div>
+  </section>
+
+  <!-- Saved Cases Tab -->
+  <section class="step tab-pane" id="c-saved" hidden>
+    <div class="panel">
+      <h3>Saved Calculations (Local Browser Storage)</h3>
+      <div id="savedList" style="margin-top:10px"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from <code>services/flask_server/mcd_property_tax.py</code>, <code>factors.json</code>, and <code>export_service.py</code>.</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/tax-calc-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('calculator', 1);
+  const FACTORS_KEY = 'tax_custom_factors_v1';
+  const SAVED_KEY = 'tax_saved_calcs_v1';
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  document.getElementById('p-asof').value = todayIso;
+  const curFy = new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+  document.getElementById('p-end').value = curFy;
+
+  function loadFactors() {
+    try {
+      const raw = localStorage.getItem(FACTORS_KEY);
+      return raw ? JSON.parse(raw) : TaxCalcCore.cloneFactors(TaxCalcCore.DEFAULT_FACTORS);
+    } catch { return TaxCalcCore.cloneFactors(TaxCalcCore.DEFAULT_FACTORS); }
+  }
+  let factors = loadFactors();
+  document.getElementById('factorsJson').value = JSON.stringify(factors, null, 2);
+
+  // Tabs
+  document.querySelectorAll('#calcTabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#calcTabs button').forEach((b) => b.setAttribute('aria-selected', 'false'));
+      btn.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.tab-pane').forEach((p) => { p.hidden = p.id !== btn.dataset.tab; });
+      if (btn.dataset.tab === 'c-saved') renderSaved();
+    });
+  });
+
+  // Assessment Periods & Floors state
+  let periods = [{
+    effective_from_date: '2004-04-01',
+    floors: [
+      { floor_number: 'GF', uav: 270, area: 100, construction_year: 2000, structure: 1.0, occupancy: 'self', use_factor: 1 },
+    ],
+  }];
+  let payments = []; // { date, amount, start_fy, end_fy }
+  let lastCalc = null;
+
+  function renderPeriods() {
+    const el = document.getElementById('periodsList');
+    el.innerHTML = periods.map((p, pi) => `
+      <div class="panel" style="margin-bottom:10px;background:var(--sheet-2)">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <b>Period ${pi + 1}</b>
+          <label style="font-size:.85rem">Effective Date: <input type="date" value="${TaxUI.esc(p.effective_from_date)}" data-p="${pi}" class="p-date" style="width:auto;min-height:32px"></label>
+          <button class="btn small" type="button" data-addf="${pi}">+ Add Floor</button>
+          ${periods.length > 1 ? `<button class="btn small danger" type="button" data-delp="${pi}">Remove Period</button>` : ''}
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Floor</th><th>UAV</th><th>Area (sq m)</th><th>Year</th><th>Struct</th><th>Use</th><th>Occ</th><th></th></tr></thead>
+            <tbody>
+              ${p.floors.map((f, fi) => `<tr>
+                <td><input type="text" value="${TaxUI.esc(f.floor_number)}" data-f="${pi}:${fi}:floor_number" style="min-height:32px;width:72px"></td>
+                <td><input type="number" value="${f.uav}" data-f="${pi}:${fi}:uav" style="min-height:32px;width:78px"></td>
+                <td><input type="number" step="0.01" value="${f.area}" data-f="${pi}:${fi}:area" style="min-height:32px;width:86px"></td>
+                <td><input type="number" value="${f.construction_year}" data-f="${pi}:${fi}:construction_year" style="min-height:32px;width:78px"></td>
+                <td><input type="number" step="0.1" value="${f.structure}" data-f="${pi}:${fi}:structure" style="min-height:32px;width:68px"></td>
+                <td><select data-f="${pi}:${fi}:use_factor" style="min-height:32px;width:120px">
+                  <option value="1"${f.use_factor == 1 ? ' selected' : ''}>1 · Residential</option>
+                  <option value="2"${f.use_factor == 2 ? ' selected' : ''}>2 · Educational</option>
+                  <option value="3"${f.use_factor == 3 ? ' selected' : ''}>3 · Industrial</option>
+                  <option value="4"${f.use_factor == 4 ? ' selected' : ''}>4 · Commercial</option>
+                </select></td>
+                <td><select data-f="${pi}:${fi}:occupancy" style="min-height:32px;width:96px">
+                  <option value="self"${f.occupancy === 'self' ? ' selected' : ''}>Self</option>
+                  <option value="rented"${f.occupancy === 'rented' ? ' selected' : ''}>Rented</option>
+                </select></td>
+                <td>${p.floors.length > 1 ? `<button class="btn small danger" type="button" data-delf="${pi}:${fi}">×</button>` : ''}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`).join('');
+
+    el.querySelectorAll('.p-date').forEach((inp) => inp.addEventListener('change', () => { periods[+inp.dataset.p].effective_from_date = inp.value; }));
+    el.querySelectorAll('[data-addf]').forEach((b) => b.addEventListener('click', () => {
+      periods[+b.dataset.addf].floors.push({ floor_number: 'FF', uav: 270, area: 100, construction_year: 2000, structure: 1.0, occupancy: 'self', use_factor: 1 });
+      renderPeriods();
+    }));
+    el.querySelectorAll('[data-delp]').forEach((b) => b.addEventListener('click', () => { periods.splice(+b.dataset.delp, 1); renderPeriods(); }));
+    el.querySelectorAll('[data-delf]').forEach((b) => b.addEventListener('click', () => {
+      const [pi, fi] = b.dataset.delf.split(':').map(Number);
+      periods[pi].floors.splice(fi, 1);
+      renderPeriods();
+    }));
+    el.querySelectorAll('[data-f]').forEach((inp) => inp.addEventListener('change', () => {
+      const [pi, fi, k] = inp.dataset.f.split(':');
+      const val = (k === 'floor_number' || k === 'occupancy') ? inp.value : parseFloat(inp.value) || 0;
+      periods[+pi].floors[+fi][k] = val;
+    }));
+  }
+
+  function renderPayments() {
+    const el = document.getElementById('pmtsList');
+    if (!payments.length) { el.innerHTML = '<p class="more">No payments added yet.</p>'; return; }
+    el.innerHTML = payments.map((p, i) => `
+      <div class="grid-3" style="margin-bottom:8px;align-items:end">
+        <div class="field"><label>Payment Date</label><input type="date" value="${TaxUI.esc(p.date)}" data-pmt="${i}:date"></div>
+        <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" value="${p.amount}" data-pmt="${i}:amount"></div>
+        <div style="display:flex;gap:6px;align-items:end">
+          <div class="field"><label>From FY</label><input type="number" value="${p.start_fy}" data-pmt="${i}:start_fy"></div>
+          <div class="field"><label>To FY</label><input type="number" value="${p.end_fy}" data-pmt="${i}:end_fy"></div>
+          <button class="btn small danger" type="button" data-delpmt="${i}">×</button>
+        </div>
+      </div>`).join('');
+    el.querySelectorAll('[data-pmt]').forEach((inp) => inp.addEventListener('change', () => {
+      const [i, k] = inp.dataset.pmt.split(':');
+      payments[+i][k] = k === 'date' ? inp.value : parseFloat(inp.value) || 0;
+    }));
+    el.querySelectorAll('[data-delpmt]').forEach((b) => b.addEventListener('click', () => { payments.splice(+b.dataset.delpmt, 1); renderPayments(); }));
+  }
+
+  document.getElementById('addPeriod').addEventListener('click', () => {
+    const last = periods[periods.length - 1];
+    periods.push({ effective_from_date: todayIso, floors: JSON.parse(JSON.stringify(last.floors)) });
+    renderPeriods();
+  });
+  document.getElementById('addPmt').addEventListener('click', () => {
+    payments.push({ date: todayIso, amount: 0, start_fy: 2020, end_fy: curFy });
+    renderPayments();
+  });
+  renderPeriods();
+  renderPayments();
+
+  function getMeta() {
+    return {
+      upic: document.getElementById('m-upic').value.trim(),
+      ownerName: document.getElementById('m-owner').value.trim(),
+      address: document.getElementById('m-addr').value.trim(),
+      ward: document.getElementById('m-ward').value.trim(),
+      asOf: document.getElementById('p-asof').value || todayIso,
+    };
+  }
+
+  function parseFyMap(str, allowPct) {
+    const out = {};
+    for (const part of String(str || '').split(',')) {
+      const m = part.trim().match(/^(\d{4})\s*[:=]\s*([\d.]+)\s*(%?)$/);
+      if (!m) continue;
+      const v = parseFloat(m[2]);
+      if (!Number.isNaN(v)) out[parseInt(m[1], 10)] = (allowPct && (m[3] === '%' || v > 1)) ? v / 100 : v;
+    }
+    return out;
+  }
+
+  function runCalc() {
+    const meta = getMeta();
+    const excludedFys = String(document.getElementById('p-excl').value || '').split(',').map((s) => parseInt(s.trim(), 10)).filter((n) => !Number.isNaN(n));
+    const res = TaxCalcCore.calculatePropertyTax({
+      assessmentPeriods: periods,
+      yearWisePayments: payments,
+      arrearAmount: parseFloat(document.getElementById('p-arrear').value) || 0,
+      arrearPaid: parseFloat(document.getElementById('p-arrear-paid').value) || 0,
+      avOverrides: parseFyMap(document.getElementById('p-av-ovr').value, false),
+      rateOverrides: parseFyMap(document.getElementById('p-rate-ovr').value, true),
+      excludedFys,
+      startFy: parseInt(document.getElementById('p-start').value, 10) || 2004,
+      endFy: parseInt(document.getElementById('p-end').value, 10) || curFy,
+      asOf: meta.asOf,
+      penaltyRate: (parseFloat(document.getElementById('p-pen').value) || 0) / 100,
+      paidOnAccount: parseFloat(document.getElementById('p-poa').value) || 0,
+      applyOwnershipRebate: document.getElementById('p-rebate').checked,
+      factors,
+    });
+    lastCalc = { meta, res };
+    const s = res.summary;
+    document.getElementById('printMeta').textContent = `UPIC: ${meta.upic || '-'} · Owner: ${meta.ownerName || '-'} · Ward: ${meta.ward || '-'} · Address: ${meta.address || '-'} · As Of: ${meta.asOf}`;
+    document.getElementById('calcKpis').innerHTML = `
+      <div class="kpi"><div class="lbl">Principal Due</div><div class="val">${TaxUI.fmtInr(s.total_diff_principle)}</div><div class="sub">Paid: ${TaxUI.fmtInr(s.total_principle_paid)}</div></div>
+      <div class="kpi warn"><div class="lbl">Interest + Cess</div><div class="val">${TaxUI.fmtInr(s.total_interest_due + s.total_education_cess)}</div><div class="sub">Rebate: ${TaxUI.fmtInr(s.total_ownership_rebate)}</div></div>
+      <div class="kpi"><div class="lbl">Penalty (${Math.round(s.penalty_rate * 100)}%)</div><div class="val">${TaxUI.fmtInr(s.penalty)}</div><div class="sub">Total Dues: ${TaxUI.fmtInr(s.total_dues)}</div></div>
+      <div class="kpi danger"><div class="lbl">Net Dues to Pay</div><div class="val">${TaxUI.fmtInr(s.dues_to_pay)}</div><div class="sub">After Penalty: ${TaxUI.fmtInr(s.total_after_penalty)}</div></div>`;
+
+    const duesTbl = {
+      cols: ['Year', 'AV', 'Rate %', 'Base Tax', 'Rebate', 'Principal Due', 'Paid', 'Net Principal', 'Months', 'Interest', 'Edu Cess', 'Total Due'],
+      rows: res.dues_table.map((r) => ({
+        Year: r.year, AV: r.av_actual, 'Rate %': r.base_rate_display || 0, 'Base Tax': r.base_tax || 0,
+        Rebate: r.rebate_amount || 0, 'Principal Due': r.principle_due, Paid: r.principle_paid,
+        'Net Principal': r.diff_principle, Months: r.months, Interest: r.interest_due,
+        'Edu Cess': r.education_cess_amount || 0, 'Total Due': r.total_due,
+      })),
+    };
+    TaxUI.renderTablePreview(document.getElementById('duesWrap'), duesTbl, { maxRows: 100 });
+
+    const endFy = parseInt(document.getElementById('p-end').value, 10) || curFy;
+    const avEntry = res.av_info[endFy];
+    const flRows = avEntry ? (avEntry.floors.length ? avEntry.floors : (avEntry.segments[0] ? avEntry.segments[0].floors : [])) : [];
+    TaxUI.renderTablePreview(document.getElementById('avWrap'), {
+      cols: ['Floor', 'UAV', 'Area', 'Year', 'Use', 'Occ', 'Age Factor', 'Occ Factor', 'AV', 'Rate %', 'Tax'],
+      rows: flRows.map((f) => ({
+        Floor: f.floor_number, UAV: f.uav, Area: f.area, Year: f.construction_year,
+        Use: f.use_factor, Occ: f.occupancy, 'Age Factor': f.age_factor, 'Occ Factor': f.occupancy_factor,
+        AV: f.av, 'Rate %': f.rate_pct, Tax: f.floor_tax,
+      })),
+    });
+
+    document.getElementById('calcOut').hidden = false;
+    document.getElementById('saveCaseBtn').disabled = false;
+    document.getElementById('dlExcelBtn').disabled = false;
+    document.getElementById('printBtn').disabled = false;
+  }
+
+  document.getElementById('calcBtn').addEventListener('click', runCalc);
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  document.getElementById('dlExcelBtn').addEventListener('click', async () => {
+    if (!lastCalc) return;
+    const wb = TaxCalcCore.buildAssessmentExcel(ExcelJS, lastCalc.meta, lastCalc.res);
+    TaxUI.downloadBytes(await AtrExport.wbToBlob(wb), `tax_assessment_${lastCalc.meta.upic || 'draft'}.xlsx`);
+  });
+
+  // Save/load cases in localStorage
+  function getSaved() { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch { return []; } }
+  function renderSaved() {
+    const list = getSaved();
+    const el = document.getElementById('savedList');
+    if (!list.length) { el.innerHTML = '<p class="more">No saved cases yet. Calculate a property and click "Save Case".</p>'; return; }
+    el.innerHTML = list.map((c, i) => `
+      <div class="panel" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div><b>${TaxUI.esc(c.meta.upic || 'Untitled')}</b> — ${TaxUI.esc(c.meta.ownerName || '')} <small style="color:var(--ink-2)">(${TaxUI.esc(c.savedAt)} · Net: ${TaxUI.fmtInr(c.duesToPay)})</small></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn small primary" type="button" data-loadc="${i}">Load</button>
+          <button class="btn small danger" type="button" data-delc="${i}">Delete</button>
+        </div>
+      </div>`).join('');
+    el.querySelectorAll('[data-loadc]').forEach((b) => b.addEventListener('click', () => {
+      const c = list[+b.dataset.loadc];
+      document.getElementById('m-upic').value = c.meta.upic || '';
+      document.getElementById('m-owner').value = c.meta.ownerName || '';
+      document.getElementById('m-addr').value = c.meta.address || '';
+      document.getElementById('m-ward').value = c.meta.ward || '';
+      periods = c.periods; payments = c.payments || [];
+      renderPeriods(); renderPayments();
+      document.querySelector('#calcTabs button[data-tab="c-calc"]').click();
+      runCalc();
+    }));
+    el.querySelectorAll('[data-delc]').forEach((b) => b.addEventListener('click', () => {
+      list.splice(+b.dataset.delc, 1);
+      localStorage.setItem(SAVED_KEY, JSON.stringify(list));
+      renderSaved();
+    }));
+  }
+  document.getElementById('saveCaseBtn').addEventListener('click', () => {
+    if (!lastCalc) return;
+    const list = getSaved();
+    list.unshift({ meta: lastCalc.meta, periods, payments, duesToPay: lastCalc.res.summary.dues_to_pay, savedAt: new Date().toLocaleString() });
+    localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 50)));
+    document.getElementById('saveCaseBtn').textContent = 'Saved ✓';
+    setTimeout(() => { document.getElementById('saveCaseBtn').textContent = 'Save Case'; }, 1500);
+  });
+
+  // Tax Factors editor
+  document.getElementById('saveFactorsBtn').addEventListener('click', () => {
+    const eEl = document.getElementById('e-factors'); eEl.hidden = true;
+    try {
+      const parsed = JSON.parse(document.getElementById('factorsJson').value);
+      if (!parsed.year_config || !parsed.age_factor_by_decade) throw new Error('JSON must contain year_config and age_factor_by_decade.');
+      factors = parsed;
+      localStorage.setItem(FACTORS_KEY, JSON.stringify(factors));
+      document.getElementById('st-factors').textContent = 'Saved custom factors to localStorage.';
+    } catch (e) { eEl.hidden = false; eEl.textContent = e.message; }
+  });
+  document.getElementById('resetFactorsBtn').addEventListener('click', () => {
+    localStorage.removeItem(FACTORS_KEY);
+    factors = TaxCalcCore.cloneFactors(TaxCalcCore.DEFAULT_FACTORS);
+    document.getElementById('factorsJson').value = JSON.stringify(factors, null, 2);
+    document.getElementById('st-factors').textContent = 'Reset to default factors.json.';
+  });
+  document.getElementById('dlFactorsBtn').addEventListener('click', () => {
+    TaxUI.downloadBytes(document.getElementById('factorsJson').value, 'factors.json', 'application/json');
+  });
+})();
+</script>
+</body>
+</html>
