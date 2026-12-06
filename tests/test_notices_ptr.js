@@ -65,15 +65,15 @@ async function run() {
   // B1: Generate real .docx & .zip from actual suomoto.docx template (or synthetic fallback in standalone CI)
   const tplDir = '/sdcard/docker/services/prefect_flows/flowsdata/noticegen/templates';
   const realTplPath = path.join(tplDir, 'suomoto.docx');
-  const suoTpl = fs.existsSync(realTplPath)
+  const hasRealTpl = fs.existsSync(realTplPath);
+  const suoTpl = hasRealTpl
     ? fs.readFileSync(realTplPath)
-    : ZM.writeZip([{
-        name: 'word/document.xml',
-        data: '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>OWNERNAME UPICNO</w:t></w:r></w:p><w:p><w:r><w:t>TABLESPLACEHOLDER</w:t></w:r></w:p></w:body></w:document>',
-      }]);
+    : await ZM.writeZip(new Map([
+        ['word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>OWNERNAME UPICNO</w:t></w:r></w:p><w:p><w:r><w:t>TABLESPLACEHOLDER</w:t></w:r></w:p></w:body></w:document>'],
+      ]));
   const zipRes = await NC.generateNoticesZip({ suomoto: suoTpl }, esc.rows, floorRows, { onlyPending: true });
   assert.strictEqual(zipRes.generated.length, 1);
-  assert(zipRes.zipBytes && zipRes.zipBytes.length > 5000);
+  assert(zipRes.zipBytes && zipRes.zipBytes.length > (hasRealTpl ? 5000 : 200));
   const unzipOuter = await ZM.readZip(zipRes.zipBytes);
   const docxBuf = unzipOuter.get(zipRes.generated[0].filename);
   const unzipDocx = await ZM.readZip(docxBuf);
