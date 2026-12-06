@@ -16,7 +16,7 @@
 <main class="wrap">
   <div class="intro">
     <h1>Clean, Enrich &amp; Validate</h1>
-    <p>Four utility tools on any Excel/CSV property sheet: collapse duplicate addresses (A10), fill colonies from addresses (A11), check ATR data quality (B7), and clean dates, text &amp; PTR factors (B8).</p>
+    <p>Four utility tools on any Excel/CSV property sheet: collapse duplicate addresses, fill colonies from addresses, check ATR data quality, and clean dates, text &amp; PTR factors.</p>
     <p class="privacy">Runs entirely in your browser. Nothing is uploaded.</p>
   </div>
 
@@ -35,19 +35,19 @@
     <div class="panel" style="margin-top:14px">
       <div class="settings">
         <div>
-          <label class="opt"><input type="checkbox" id="opDedupe" checked><span><b>A10 · Tidy duplicate addresses</b> (fuzzy threshold 88%)</span></label>
-          <label class="opt"><input type="checkbox" id="opColony" checked><span><b>A11 · Add / fill Colony column</b> from address</span></label>
+          <label class="opt"><input type="checkbox" id="opDedupe" checked><span><b>Tidy duplicate addresses</b> (fuzzy threshold 88%)</span></label>
+          <label class="opt"><input type="checkbox" id="opColony" checked><span><b>Add / fill Colony column</b> from address</span></label>
         </div>
         <div>
-          <label class="opt"><input type="checkbox" id="opDates"><span><b>B8 · Normalize Excel dates</b> &amp; fix 1970 epoch issues</span></label>
-          <label class="opt"><input type="checkbox" id="opPtr"><span><b>B8 · Clean PTR factors</b> (<code>_UF</code>, <code>_SF</code>, <code>_OF</code>, <code>_AF</code> trailing zeros) &amp; text</span></label>
+          <label class="opt"><input type="checkbox" id="opDates"><span><b>Normalize Excel dates</b> &amp; fix 1970 epoch issues</span></label>
+          <label class="opt"><input type="checkbox" id="opPtr"><span><b>Clean PTR factors</b> (<code>_UF</code>, <code>_SF</code>, <code>_OF</code>, <code>_AF</code> trailing zeros) &amp; text</span></label>
         </div>
       </div>
     </div>
 
     <div class="runrow">
       <button class="btn primary" id="runClean" type="button" disabled>Run Selected Operations</button>
-      <button class="btn" id="runCheck" type="button" disabled>B7 · Run Quality Check Only</button>
+      <button class="btn" id="runCheck" type="button" disabled>Run Quality Check Only</button>
       <span class="status" id="status"></span>
     </div>
     <div class="msg" id="err" role="alert" hidden></div>

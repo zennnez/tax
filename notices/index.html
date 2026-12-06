@@ -16,15 +16,15 @@
 <main class="wrap">
   <div class="intro">
     <h1>Suo-Moto &amp; Notice Generation Suite</h1>
-    <p>Complete browser workbench for <code>suomoto.xlsm</code> / <code>.xlsx</code>: manage NoticeDetails &amp; FloorDetails (B11), fill blanks &amp; AV20/AV23 from ATR (B4), check pendency &amp; escalate statuses (B2), extract 123D notice PDFs (B3), and generate filled Word <code>.docx</code> notices as a ZIP (B1).</p>
+    <p>Complete browser workbench for <code>suomoto.xlsm</code> / <code>.xlsx</code>: manage NoticeDetails &amp; FloorDetails, fill blanks &amp; AV20/AV23 from ATR, check pendency &amp; escalate statuses, extract 123D notice PDFs, and generate filled Word <code>.docx</code> notices as a ZIP.</p>
     <p class="privacy">Your workbook, ATR, PDFs, and Word templates stay in your browser. Templates are saved locally in IndexedDB.</p>
   </div>
 
   <div class="tabs" role="tablist" id="nTabs">
-    <button type="button" role="tab" aria-selected="true" data-tab="n-wb">B11/B4 · Workbook &amp; Fill Blanks</button>
-    <button type="button" role="tab" aria-selected="false" data-tab="n-pend">B2 · Pendency &amp; Escalation</button>
-    <button type="button" role="tab" aria-selected="false" data-tab="n-gen">B1 · Generate Word Notices</button>
-    <button type="button" role="tab" aria-selected="false" data-tab="n-pdf">B3 · Extract 123D PDFs</button>
+    <button type="button" role="tab" aria-selected="true" data-tab="n-wb">Workbook &amp; Fill Blanks</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="n-pend">Pendency &amp; Escalation</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="n-gen">Generate Word Notices</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="n-pdf">Extract 123D PDFs</button>
   </div>
 
   <!-- Tab 1: Workbook Load, Edit & Fill Blanks -->
@@ -45,7 +45,7 @@
     </div>
 
     <div class="runrow">
-      <button class="btn primary" id="fillBtn" type="button" disabled>B4 · Fill Blanks &amp; Compute AV20/AV23</button>
+      <button class="btn primary" id="fillBtn" type="button" disabled>Fill Blanks &amp; Compute AV20/AV23</button>
       <button class="btn ok" id="dlSuoBtn" type="button" disabled>Download Updated .xlsx</button>
       <button class="btn small" id="addRowBtn" type="button">+ Add Row</button>
       <label class="opt" style="margin:0"><input type="checkbox" id="editMode"><span>Inline Edit</span></label>

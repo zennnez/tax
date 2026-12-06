@@ -16,7 +16,7 @@
 <main class="wrap">
   <div class="intro">
     <h1>Daily Pipeline (End-to-End)</h1>
-    <p>Browser counterpart of <code>merge_excel_files_flow</code>: provide your downloaded tax, notice, geotag, optional HQ, and yesterday’s ATR files, then run <b>A1 → A2 → A3 → A4 → A7 → A5 → A8 → A12</b> in one pass and download every resulting workbook.</p>
+    <p>Provide your downloaded tax, notice, geotag, optional HQ, and yesterday’s ATR files, then run the full ATR, HQ, Diff, Non-Filers, and Management Reports workflow in one pass and download every resulting workbook.</p>
     <p class="privacy">Everything executes locally in your browser. Zero files leave your device.</p>
   </div>
 
@@ -43,7 +43,7 @@
       </div>
       <div class="parcel" data-role="elec" id="z-pext">
         <h3>Optional: Old ATR &amp; HQ Files</h3>
-        <p class="hint">Upload yesterday’s <code>atr.xlsx</code> (for manual carry-over &amp; A5 Diff) and/or <code>*_hq.csv</code> / <code>suniyo_hq_*.csv</code> (for A7).</p>
+        <p class="hint">Upload yesterday’s <code>atr.xlsx</code> (for manual carry-over &amp; Diff) and/or <code>*_hq.csv</code> / <code>suniyo_hq_*.csv</code> (for HQ merge).</p>
         <div class="pick">
           <label class="btn" for="f-pold" tabindex="0">Yesterday’s ATR</label><input class="sr" type="file" id="f-pold" accept=".xlsx,.xlsm,.xls">
           <label class="btn" for="f-phq" tabindex="0">HQ Files</label><input class="sr" type="file" id="f-phq" multiple accept=".csv,.xlsx,.xls">
@@ -56,8 +56,8 @@
       <div class="settings">
         <div class="field"><label for="p-wards">Filter Wards (optional, comma-separated)</label><input type="text" id="p-wards" placeholder="Leave empty for all wards"></div>
         <div class="field">
-          <label class="opt"><input type="checkbox" id="p-runrep" checked><span>Also build A12 Management Reports workbook</span></label>
-          <label class="opt"><input type="checkbox" id="p-runnf" checked><span>Also find A8 Non-Filers</span></label>
+          <label class="opt"><input type="checkbox" id="p-runrep" checked><span>Also build Management Reports workbook</span></label>
+          <label class="opt"><input type="checkbox" id="p-runnf" checked><span>Also find Non-Filers</span></label>
         </div>
       </div>
     </div>
@@ -81,7 +81,7 @@
 </main>
 
 <footer>
-  <p>Chains <code>atr-core.js</code> (A1–A4), <code>atr-tools.js</code> (A5, A7, A8), and <code>reports-core.js</code> (A12).</p>
+  <p>Chains <code>atr-core.js</code>, <code>atr-tools.js</code>, and <code>reports-core.js</code>.</p>
   <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
 </footer>
 
