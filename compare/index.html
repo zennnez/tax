@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare electricity data with property tax</title>
+<meta name="description" content="Match electricity connections to property tax records by address, ward and colony. Runs entirely in your browser.">
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../">Property tax toolkit</a>
+    <nav aria-label="Tools"><a href="./" aria-current="page">Compare electricity</a><a href="../atr/">Build the ATR</a></nav>
+    <span class="byline">Sudeep Kumar</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Compare electricity data with property tax</h1>
+    <p>Upload the property tax (ATR) file and the electricity connections file. Each connection is matched to the property tax records that look like the same address, ward by ward.</p>
+    <p class="privacy">Your files are read and matched in this browser. Nothing is uploaded.</p>
+  </div>
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1">Add the two files</h2>
+    <div class="parcels">
+      <div class="parcel" data-role="tax" id="parcel-tax">
+        <h3>Property tax file</h3>
+        <p class="hint">Needs a property address and a ward. The UPIC number is used when you group by property.</p>
+        <div class="pick">
+          <label class="btn" for="file-tax" tabindex="0" id="lbl-tax">Choose file</label>
+          <input class="sr" type="file" id="file-tax" accept=".xlsx,.xlsm,.xls,.csv" aria-describedby="info-tax">
+          <button class="linkbtn" type="button" data-sample="tax">Use sample</button>
+        </div>
+        <div class="fileinfo" id="info-tax" aria-live="polite"></div>
+        <div class="field" id="sheet-tax" hidden><label for="sheetsel-tax">Sheet</label><select id="sheetsel-tax"></select></div>
+        <div class="map" id="map-tax" hidden></div>
+      </div>
+
+      <div class="parcel" data-role="elec" id="parcel-elec">
+        <h3>Electricity file</h3>
+        <p class="hint">Needs a property address and a ward. The CA number identifies each connection.</p>
+        <div class="pick">
+          <label class="btn" for="file-elec" tabindex="0" id="lbl-elec">Choose file</label>
+          <input class="sr" type="file" id="file-elec" accept=".xlsx,.xlsm,.xls,.csv" aria-describedby="info-elec">
+          <button class="linkbtn" type="button" data-sample="elec">Use sample</button>
+        </div>
+        <div class="fileinfo" id="info-elec" aria-live="polite"></div>
+        <div class="field" id="sheet-elec" hidden><label for="sheetsel-elec">Sheet</label><select id="sheetsel-elec"></select></div>
+        <div class="map" id="map-elec" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2">Matching options</h2>
+    <div class="panel">
+      <div class="settings">
+        <div class="field">
+          <label for="threshold">Lowest score to keep</label>
+          <input type="number" id="threshold" min="0" max="100" step="1" value="20" inputmode="numeric">
+          <p class="note">Scores run to 80 for a perfect address match. Lower keeps more weak candidates.</p>
+        </div>
+        <div class="field">
+          <label for="topn">Candidates per property</label>
+          <input type="number" id="topn" min="1" max="50" step="1" value="5" inputmode="numeric">
+          <p class="note">How many electricity connections to consider for each property tax record.</p>
+        </div>
+        <fieldset>
+          <legend>Group rows by</legend>
+          <label class="opt"><input type="radio" name="anchor" value="elec" checked><span>Electricity connection (CA number)</span></label>
+          <label class="opt"><input type="radio" name="anchor" value="tax"><span>Property (UPIC number)</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Output</legend>
+          <label class="opt"><input type="checkbox" id="unmatched" checked><span>Add rows that found no match</span></label>
+          <label class="opt"><input type="checkbox" id="fillcolony" checked><span>Fill the colony from the address when a file has none</span></label>
+          <label class="opt"><input type="checkbox" id="showscores"><span>Show name, address and colony scores</span></label>
+        </fieldset>
+      </div>
+
+      <details class="adv">
+        <summary>Advanced</summary>
+        <div class="settings">
+          <div class="field">
+            <label for="wardsunion">Wards to treat as the same</label>
+            <textarea id="wardsunion" spellcheck="false" placeholder="One group per line, separated by commas&#10;ADARSH NAGAR, ADARSH NAGAR EXTN"></textarea>
+            <p class="note">Spelling is compared after cleaning, so use upper case without punctuation.</p>
+          </div>
+          <div class="field">
+            <label for="cols-hide">Columns to leave out</label>
+            <textarea id="cols-hide" spellcheck="false"></textarea>
+            <p class="note">One column name per line. Names are those of the merged table, for example Owner Name_tax.</p>
+          </div>
+          <div class="field">
+            <label for="cols-front">Columns to show first</label>
+            <textarea id="cols-front" spellcheck="false"></textarea>
+          </div>
+          <div class="field">
+            <label for="cols-back">Columns to show last</label>
+            <textarea id="cols-back" spellcheck="false"></textarea>
+            <p class="note"><button class="linkbtn" type="button" id="reset-cols">Reset the column lists</button></p>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="runrow">
+      <button class="btn primary" id="run" type="button" disabled>Compare files</button>
+      <span class="status" id="status" role="status" aria-live="polite">Add both files to begin.</span>
+    </div>
+    <div class="bar" id="bar" hidden><i></i></div>
+    <div class="msg" id="error" role="alert" hidden></div>
+    <div class="msg info" id="notice" hidden></div>
+  </section>
+
+  <section class="step" id="results" aria-labelledby="s3" hidden>
+    <h2 id="s3">Results</h2>
+    <div class="summary">
+      <p class="lead" id="lead"></p>
+      <ul class="facts" id="facts"></ul>
+      <div class="dl">
+        <button class="btn primary" id="download" type="button">Download Excel</button>
+        <span class="status" id="dlstatus" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Result views" id="tabs"></div>
+    <div class="finder field" id="finder"><label for="find">Search these results</label><input type="search" id="find" placeholder="Address, owner, UPIC or CA number" style="width:100%;font:inherit;padding:8px 10px;min-height:42px;border:1.5px solid var(--ink-2);border-radius:4px;background:var(--sheet);color:var(--ink)"></div>
+    <div id="view"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Ported from the Python module <code>excel.py</code> (ExcelDedupe fuzzy merge). Same address cleaning, ward blocking and scoring.</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/export.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>TaxUI.initShell('compare', 1);</script>
+<script src="../assets/js/compare-app.js"></script>
+</body>
+</html>
