@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Pipeline — Property Tax Toolkit</title>
+<meta name="author" content="Sudeep Kumar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<header class="topbar"></header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Daily Pipeline (End-to-End)</h1>
+    <p>Browser counterpart of <code>merge_excel_files_flow</code>: provide your downloaded tax, notice, geotag, optional HQ, and yesterday’s ATR files, then run <b>A1 → A2 → A3 → A4 → A7 → A5 → A8 → A12</b> in one pass and download every resulting workbook.</p>
+    <p class="privacy">Everything executes locally in your browser. Zero files leave your device.</p>
+  </div>
+
+  <section class="step">
+    <h2><span class="step-badge">1</span> Load Daily Inputs</h2>
+    <div class="parcels">
+      <div class="parcel" data-role="tax" id="z-ptax">
+        <h3>Yearly Tax, Amnesty &amp; Suniyo <span class="req">*</span></h3>
+        <p class="hint"><code>20-21.CSV</code>..<code>26-27.CSV</code>, Amnesty xlsx, Suniyo csv.</p>
+        <div class="pick"><label class="btn" for="f-ptax" tabindex="0">Choose tax files</label><input class="sr" type="file" id="f-ptax" multiple accept=".csv,.xlsx,.xls,.xlsm"></div>
+        <div class="fileinfo" id="i-ptax"></div>
+      </div>
+      <div class="parcel" data-role="tax" id="z-pnot">
+        <h3>Notice Files &amp; Samriddhi Status <span class="req">*</span></h3>
+        <p class="hint"><code>2022-23.xlsx</code>..<code>2026-27.xlsx</code> and Samriddhi status.</p>
+        <div class="pick"><label class="btn" for="f-pnot" tabindex="0">Choose notice files</label><input class="sr" type="file" id="f-pnot" multiple accept=".xlsx,.xls,.xlsm"></div>
+        <div class="fileinfo" id="i-pnot"></div>
+      </div>
+      <div class="parcel" data-role="tax" id="z-pgeo">
+        <h3>GeoTag Files <span class="req">*</span></h3>
+        <p class="hint"><code>23-24.xlsx</code>..<code>26-27.xlsx</code>.</p>
+        <div class="pick"><label class="btn" for="f-pgeo" tabindex="0">Choose geotag files</label><input class="sr" type="file" id="f-pgeo" multiple accept=".xlsx,.xls,.xlsm"></div>
+        <div class="fileinfo" id="i-pgeo"></div>
+      </div>
+      <div class="parcel" data-role="elec" id="z-pext">
+        <h3>Optional: Old ATR &amp; HQ Files</h3>
+        <p class="hint">Upload yesterday’s <code>atr.xlsx</code> (for manual carry-over &amp; A5 Diff) and/or <code>*_hq.csv</code> / <code>suniyo_hq_*.csv</code> (for A7).</p>
+        <div class="pick">
+          <label class="btn" for="f-pold" tabindex="0">Yesterday’s ATR</label><input class="sr" type="file" id="f-pold" accept=".xlsx,.xlsm,.xls">
+          <label class="btn" for="f-phq" tabindex="0">HQ Files</label><input class="sr" type="file" id="f-phq" multiple accept=".csv,.xlsx,.xls">
+        </div>
+        <div class="fileinfo" id="i-pext"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div class="settings">
+        <div class="field"><label for="p-wards">Filter Wards (optional, comma-separated)</label><input type="text" id="p-wards" placeholder="Leave empty for all wards"></div>
+        <div class="field">
+          <label class="opt"><input type="checkbox" id="p-runrep" checked><span>Also build A12 Management Reports workbook</span></label>
+          <label class="opt"><input type="checkbox" id="p-runnf" checked><span>Also find A8 Non-Filers</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="runrow">
+      <button class="btn primary" id="runPipe" type="button" disabled>Run Daily Pipeline</button>
+      <span class="status" id="st-pipe"></span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="msg" id="e-pipe" role="alert" hidden></div>
+  </section>
+
+  <section class="step" id="outSec" hidden>
+    <h2><span class="step-badge">2</span> Pipeline Outputs</h2>
+    <div class="kpis" id="kpi-pipe"></div>
+    <div class="panel">
+      <h3>Download Workbooks</h3>
+      <div class="dl" id="dlRow"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Chains <code>atr-core.js</code> (A1–A4), <code>atr-tools.js</code> (A5, A7, A8), and <code>reports-core.js</code> (A12).</p>
+  <p>Built by Sudeep Kumar · <a href="https://github.com/zennnez/tax">github.com/zennnez/tax</a></p>
+</footer>
+
+<script src="../vendor/xlsx.full.min.js"></script>
+<script src="../vendor/exceljs.min.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/atr-core.js"></script>
+<script src="../assets/js/atr-export.js"></script>
+<script src="../assets/js/atr-tools.js"></script>
+<script src="../assets/js/reports-core.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script>
+(function () {
+  TaxUI.initShell('pipeline', 1);
+  let taxFiles = [], noticeFiles = [], samriddhiAoa = null, geoFiles = [], oldAtr = null, hqFiles = [];
+
+  function syncBtn() {
+    document.getElementById('runPipe').disabled = !(taxFiles.length && noticeFiles.length && samriddhiAoa && geoFiles.length);
+  }
+
+  TaxUI.wireDropzone(document.getElementById('z-ptax'), document.getElementById('f-ptax'), async (fs) => {
+    taxFiles = [];
+    for (const f of fs) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      const ln = f.name.toLowerCase();
+      const kind = /amnesty|samriddhi/.test(ln) ? 'samriddhi' : /suniyo/.test(ln) ? 'suniyo' : (r.ext === 'xlsx' ? 'xlsx' : 'csv');
+      taxFiles.push({ name: f.name, kind, ext: r.ext, aoa: r.aoa });
+    }
+    document.getElementById('z-ptax').classList.add('loaded');
+    document.getElementById('i-ptax').textContent = taxFiles.map((x) => x.name).join(', ');
+    syncBtn();
+  });
+
+  TaxUI.wireDropzone(document.getElementById('z-pnot'), document.getElementById('f-pnot'), async (fs) => {
+    noticeFiles = []; samriddhiAoa = null;
+    for (const f of fs) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      if (/samrid|amnesty/i.test(f.name)) samriddhiAoa = r.aoa;
+      else {
+        const m = f.name.match(/(20\d{2}-\d{2}|\d{2}-\d{2})/);
+        const fy = m ? (m[1].length === 7 ? m[1].slice(2) : m[1]) : '25-26';
+        noticeFiles.push({ name: f.name, fy, aoa: r.aoa });
+      }
+    }
+    document.getElementById('z-pnot').classList.add('loaded');
+    document.getElementById('i-pnot').textContent = fs.map((f) => f.name).join(', ');
+    syncBtn();
+  });
+
+  TaxUI.wireDropzone(document.getElementById('z-pgeo'), document.getElementById('f-pgeo'), async (fs) => {
+    geoFiles = [];
+    for (const f of fs) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      const m = f.name.match(/(\d{2}-\d{2})/);
+      geoFiles.push({ fy: m ? m[1] : '25-26', aoa: r.aoa });
+    }
+    document.getElementById('z-pgeo').classList.add('loaded');
+    document.getElementById('i-pgeo').textContent = fs.map((f) => f.name).join(', ');
+    syncBtn();
+  });
+
+  document.getElementById('f-pold').addEventListener('change', async (e) => {
+    if (!e.target.files[0]) return;
+    const r = await TaxUI.readFileAoa(XLSX, e.target.files[0], 0);
+    oldAtr = AtrCore.tableFromAoa(r.aoa, 0);
+    document.getElementById('z-pext').classList.add('loaded');
+    document.getElementById('i-pext').textContent = `Old ATR: ${e.target.files[0].name}` + (hqFiles.length ? ` · HQ: ${hqFiles.length} file(s)` : '');
+  });
+
+  document.getElementById('f-phq').addEventListener('change', async (e) => {
+    hqFiles = [];
+    for (const f of Array.from(e.target.files || [])) {
+      const r = await TaxUI.readFileAoa(XLSX, f, 0);
+      hqFiles.push({ name: f.name, ext: r.ext, aoa: r.aoa, kind: /suniyo/i.test(f.name) ? 'suniyo' : 'tax_hq' });
+    }
+    document.getElementById('z-pext').classList.add('loaded');
+    document.getElementById('i-pext').textContent = (oldAtr ? 'Old ATR loaded · ' : '') + `HQ: ${hqFiles.map((x) => x.name).join(', ')}`;
+  });
+
+  const setProg = (pct, msg) => {
+    document.getElementById('barFill').style.width = pct + '%';
+    document.getElementById('st-pipe').textContent = msg;
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 20));
+
+  document.getElementById('runPipe').addEventListener('click', async () => {
+    const eEl = document.getElementById('e-pipe'); eEl.hidden = true;
+    const wardList = TaxUI.parseWardsInput(document.getElementById('p-wards').value);
+    const downloads = [];
+    const today = AtrTools.todayDmyKolkata();
+
+    try {
+      setProg(10, 'A1 · Merging tax files...'); await tick();
+      const tax = AtrCore.mergeTax(taxFiles, { wardList });
+      downloads.push({ label: `tax_${today}.xlsx (${tax.table.rows.length})`, build: () => AtrExport.toBlob(ExcelJS, tax.table) });
+
+      setProg(25, 'A2 · Merging notices...'); await tick();
+      const nt = AtrCore.mergeNotices(noticeFiles, samriddhiAoa, { wardList });
+      downloads.push({ label: `notices_${today}.xlsx (${nt.table.rows.length})`, build: () => AtrExport.toBlob(ExcelJS, nt.table) });
+
+      setProg(40, 'A3 · Merging geotags...'); await tick();
+      const geo = AtrCore.mergeGeotag(geoFiles, { wardList });
+      downloads.push({ label: `geotag_${today}.xlsx (${geo.table.rows.length})`, build: () => AtrExport.toBlob(ExcelJS, geo.table) });
+
+      setProg(55, 'A4 · Building ATR...'); await tick();
+      let atr = AtrCore.mergeAtr(tax.table, nt.table, geo.table, oldAtr, { wardList });
+      let atrTbl = atr.table;
+
+      if (hqFiles.length) {
+        setProg(68, 'A7 · Merging HQ payments...'); await tick();
+        const st = AtrTools.mergeStolen(atrTbl, hqFiles);
+        atrTbl = st.table;
+      }
+      downloads.push({
+        label: `atr_${today}.xlsx (${atrTbl.rows.length})`,
+        primary: true,
+        build: () => AtrExport.toBlob(ExcelJS, atrTbl, atr.duplicates.length ? [{ name: 'Duplicates', table: { cols: atrTbl.cols, rows: atr.duplicates } }] : null),
+      });
+
+      let diffRes = null;
+      if (oldAtr) {
+        setProg(76, 'A5 · Diffing against yesterday ATR...'); await tick();
+        diffRes = AtrTools.diffAtr(atrTbl, oldAtr);
+        downloads.push({
+          label: `diff_${today}.xlsx (${diffRes.table.rows.length})`,
+          build: () => AtrExport.toBlob(ExcelJS, diffRes.table, null, 'diff', { highlights: diffRes.highlights, diffLegend: true }),
+        });
+      }
+
+      let nfRes = null;
+      if (document.getElementById('p-runnf').checked) {
+        setProg(84, 'A8 · Finding non-filers...'); await tick();
+        nfRes = AtrTools.findNonFilers(atrTbl);
+        downloads.push({
+          label: `nonfiler_${nfRes.fyShort}_${today}.xlsx (${nfRes.table.rows.length})`,
+          build: () => AtrExport.toBlob(ExcelJS, nfRes.table),
+        });
+      }
+
+      let repRes = null;
+      if (document.getElementById('p-runrep').checked) {
+        setProg(92, 'A12 · Generating management reports...'); await tick();
+        repRes = ReportsCore.generateReport({ taxFiles, noticeFiles, wardList });
+        downloads.push({
+          label: `report_${today}.xlsx (${repRes.sheets.length} sheets)`,
+          build: async () => AtrExport.wbToBlob(AtrExport.buildMultiSheetWorkbook(ExcelJS, repRes.sheets)),
+        });
+      }
+
+      setProg(100, 'Pipeline complete!');
+      document.getElementById('kpi-pipe').innerHTML = `
+        <div class="kpi ok"><div class="lbl">ATR UPICs</div><div class="val">${atrTbl.rows.length}</div></div>
+        <div class="kpi"><div class="lbl">Tax / Notices</div><div class="val">${tax.table.rows.length} / ${nt.table.rows.length}</div></div>
+        <div class="kpi warn"><div class="lbl">Diff Changes</div><div class="val">${diffRes ? diffRes.table.rows.length : '—'}</div></div>
+        <div class="kpi"><div class="lbl">Non-Filers</div><div class="val">${nfRes ? nfRes.table.rows.length : '—'}</div></div>`;
+
+      const dlRow = document.getElementById('dlRow');
+      dlRow.innerHTML = '';
+      downloads.forEach((d) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + (d.primary ? 'ok' : '');
+        b.textContent = 'Download ' + d.label;
+        b.addEventListener('click', async () => TaxUI.downloadBytes(await d.build(), d.label.split(' ')[0]));
+        dlRow.appendChild(b);
+      });
+      document.getElementById('outSec').hidden = false;
+    } catch (e) {
+      eEl.hidden = false; eEl.textContent = e.message;
+      setProg(0, 'Pipeline failed.');
+    }
+  });
+})();
+</script>
+</body>
+</html>
